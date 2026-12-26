@@ -71,7 +71,4 @@ Zuerst mit 20 bis 30 Stück testen, darunter ein paar sehr ähnliche, bevor die 
 - Fotos liegen in `storage/fotos` außerhalb des Webroots und werden nur nach Login über `api.php` ausgeliefert.
 - Modell in `public/js/modell.js`: DINOv2-small als `fp16`, Merkmale je Quadrant gemittelt (2×2-Raster).
   In einem Test mit künstlichen, paarweise fast gleichen Korken fand `q8` mit CLS-Token 4 von 8, `fp16` mit Raster 7 von 8.
-
-## Noch offen
-
-- [ ] Trefferquote mit 20 bis 30 echten Kronkorken prüfen
+  Praxistest mit den ersten 50 echten Korken: Bei Dubletten steht der richtige Treffer oben. Modell und Verarbeitung deshalb nicht ohne Anlass ändern.
