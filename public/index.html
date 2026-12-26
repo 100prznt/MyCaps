@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#1d3b36">
+  <title>MyCaps</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/app.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <main id="login" hidden>
+    <form id="login-form">
+      <img src="icon.svg" alt="" width="72" height="72">
+      <h1>MyCaps</h1>
+      <label>Benutzername <input name="user" autocomplete="username" autocapitalize="none" required></label>
+      <label>Passwort <input name="passwort" type="password" autocomplete="current-password" required></label>
+      <button class="haupt">Anmelden</button>
+      <p class="fehler" id="login-fehler" role="alert"></p>
+    </form>
+  </main>
+
+  <div id="app" hidden>
+    <header>
+      <p><strong id="anzahl">0</strong> von <span id="ziel">500</span></p>
+      <progress id="zaehler" value="0" max="500" aria-label="Fortschritt der Sammlung"></progress>
+      <nav>
+        <button data-ansicht="pruefen" aria-current="page">Prüfen</button>
+        <button data-ansicht="sammlung">Sammlung</button>
+      </nav>
+    </header>
+
+    <p id="meldung" role="status" hidden></p>
+
+    <main id="pruefen">
+      <section id="schritt-aufnahme">
+        <div class="buehne">
+          <video id="video" playsinline muted></video>
+          <canvas id="flaeche" width="800" height="800" hidden></canvas>
+          <div class="kreis"></div>
+          <p id="kamera-fehler" class="fehler" role="alert"></p>
+        </div>
+        <label id="zoom-zeile" hidden>Zoom <input id="zoom" type="range" min="0.8" max="8" step="0.01" value="1"></label>
+        <p class="hinweis">Kronkorken bis zum Rand in den Kreis legen. Weiches Licht ohne Spiegelungen und immer derselbe Hintergrund verbessern die Treffer.</p>
+        <button id="ausloesen" class="haupt">Foto prüfen</button>
+        <div class="reihe">
+          <label class="knopf">Foto aus Datei <input id="datei" type="file" accept="image/*"></label>
+          <button id="zur-kamera" hidden>Zurück zur Kamera</button>
+        </div>
+      </section>
+
+      <section id="schritt-ergebnis" hidden>
+        <div class="neu">
+          <img id="vorschau" class="korken" alt="Neues Foto">
+          <div>
+            <p id="fortschritt-text" role="status"></p>
+            <progress id="fortschritt" max="1" aria-labelledby="fortschritt-text"></progress>
+          </div>
+        </div>
+        <ol id="treffer"></ol>
+        <form id="speichern-form">
+          <label>Notiz <input name="notiz" maxlength="500" placeholder="z. B. Brauerei, Fundort"></label>
+          <button id="speichern" class="haupt">Neu, in die Sammlung</button>
+          <button type="button" id="verwerfen">Verwerfen</button>
+        </form>
+      </section>
+    </main>
+
+    <main id="sammlung" hidden>
+      <div id="veraltet" hidden>
+        <p id="veraltet-text"></p>
+        <button id="neu-berechnen">Neu berechnen</button>
+      </div>
+      <p id="leer" hidden>Noch keine Kronkorken erfasst. Unter „Prüfen“ nimmst du den ersten auf.</p>
+      <ul id="raster"></ul>
+      <button id="abmelden">Abmelden</button>
+    </main>
+  </div>
+
+  <dialog id="detail">
+    <form id="detail-form">
+      <h2 id="detail-titel"></h2>
+      <img id="detail-foto" alt="">
+      <p id="detail-datum" class="hinweis"></p>
+      <label>Notiz <input name="notiz" maxlength="500"></label>
+      <p class="fehler" id="detail-fehler" role="alert"></p>
+      <button class="haupt">Notiz speichern</button>
+      <div class="reihe">
+        <button type="button" id="detail-schliessen">Schließen</button>
+        <button type="button" id="detail-loeschen" class="gefahr">Löschen</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

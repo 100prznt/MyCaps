@@ -1,0 +1,78 @@
+# Kronkorken-Sammlung
+
+Webapp zur Dublettenprüfung für eine Kronkorken-Sammlung.
+Ziel: 500 **verschiedene** Kronkorken, die in einen Epoxidharz-Tisch eingegossen werden.
+
+Kernfrage der App: „Foto machen, habe ich den schon?“
+
+## Zusammenarbeit
+
+- Immer auf Deutsch antworten.
+- Elias kennt C#/.NET, PHP, JS und HTML gut, Grundlagen nicht erklären.
+- Niemals nach Passwörtern oder Zugangsdaten im Chat fragen.
+
+## Architektur
+
+**Browser (JavaScript):** Kamera, Zuschnitt, Bilderkennung und Ähnlichkeitsvergleich.
+**Server (PHP):** speichert Fotos, Vektoren und Notizen, dazu ein einfacher Login. Handy und PC sehen dieselbe Sammlung.
+
+Auf dem Server läuft keine KI, normaler Webspace genügt.
+
+## Ablauf der Erkennung
+
+1. **Aufnahme:** Handykamera im Browser mit Kreis-Overlay, danach rund ausschneiden. Keine automatische Kreiserkennung nötig.
+2. **Fingerabdruck:** Vortrainiertes Modell (Kandidaten: DINOv2 oder CLIP) über Transformers.js erzeugt einen Vektor. Kein eigenes Training. Das Modell wird beim ersten Aufruf geladen und im Browser gecacht.
+3. **Vergleich:** Kosinus-Ähnlichkeit gegen alle gespeicherten Vektoren. Bei 500 Stück genügt ein linearer Durchlauf, keine Vektordatenbank.
+4. **Entscheidung:** Die 3 bis 5 ähnlichsten Treffer anzeigen, der Nutzer wählt „Habe ich“ oder „Neu“. Nicht vollautomatisch entscheiden, weil sich manche Varianten nur minimal unterscheiden.
+
+### Bekannte Stolperfallen
+
+- **Drehung:** Das Foto beim Vergleich in etwa 15°-Schritten drehen und den besten Treffer nehmen.
+- **Reflexionen:** Diffuses Licht und gleichbleibender Hintergrund, als Hinweis in der App anzeigen.
+- **Modellwechsel:** Zu jedem Vektor Modellname und Version speichern. Vektoren verschiedener Modelle sind nicht vergleichbar. Originalfotos behalten, damit sie neu berechnet werden können.
+
+## Funktionsumfang
+
+Erste Version:
+
+- Kamera-Aufnahme und Zuschnitt
+- Dublettensuche
+- Kronkorken speichern (Foto, Vektor, Notiz)
+- Übersicht der Sammlung
+- Zähler bis 500
+- Login
+
+Später denkbar: Layoutplanung für den Tisch aus den ausgeschnittenen Fotos, z. B. nach Farben sortiert oder als Verlauf.
+
+## Deployment
+
+- GitHub Action lädt den Code bei jedem Push auf den Server.
+- Zugangsdaten liegen nur als verschlüsselte GitHub-Secrets im Repo, Elias trägt sie selbst ein.
+- FTPS oder SFTP statt FTP, möglichst mit eigenem Zugang nur für dieses Verzeichnis.
+- HTTPS ist Pflicht, sonst gibt der Browser die Kamera nicht frei.
+- Das Deployment darf hochgeladene Fotos, Datenbank und Serverkonfiguration nicht überschreiben oder löschen.
+
+## Sicherheit
+
+- Keine Zugangsdaten ins Repo. Serverkonfiguration per `.gitignore` ausschließen und eine Beispieldatei ohne echte Werte mitliefern.
+- Fotos und Konfiguration dürfen nicht per URL abrufbar sein.
+- Uploads auf Dateityp und Größe prüfen, im Upload-Ordner kein PHP ausführen.
+
+## Test
+
+Kamera und Trefferquote lassen sich nur mit echten Kronkorken am Handy prüfen.
+Zuerst mit 20 bis 30 Stück testen, darunter ein paar sehr ähnliche, bevor die ganze Sammlung erfasst wird.
+
+## Entscheidungen
+
+- Webspace mit PHP 7.4 / 8.0: Code muss mit 7.4 laufen (kein `match`, keine Constructor Promotion).
+- MySQL/MariaDB statt SQLite, Schema in `sql/schema.sql`.
+- Deployment per FTPS, Webroot der eigenen Subdomain zeigt auf `public/`.
+- Fotos liegen in `storage/fotos` außerhalb des Webroots und werden nur nach Login über `api.php` ausgeliefert.
+- Modell in `public/js/modell.js`: DINOv2-small als `fp16`, Merkmale je Quadrant gemittelt (2×2-Raster).
+  In einem Test mit künstlichen, paarweise fast gleichen Korken fand `q8` mit CLS-Token 4 von 8, `fp16` mit Raster 7 von 8.
+
+## Noch offen
+
+- [ ] Genaue Adresse der Subdomain
+- [ ] Trefferquote mit 20 bis 30 echten Kronkorken prüfen

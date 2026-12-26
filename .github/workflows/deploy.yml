@@ -1,0 +1,72 @@
+name: Prüfen und deployen
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ github.ref }}
+
+jobs:
+  pruefen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+      - name: PHP-Syntax mit 7.4 prüfen
+        run: docker run --rm -v "$PWD:/app:ro" -w /app php:7.4-cli sh -ec 'for f in $(find src public bin config -name "*.php"); do php -l "$f"; done'
+
+  deployen:
+    needs: pruefen
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      FTP_SERVER: ${{ secrets.FTP_SERVER }}
+    steps:
+      - name: Secrets vorhanden?
+        id: secrets
+        run: |
+          if [ -n "$FTP_SERVER" ]; then
+            echo "da=ja" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::FTP-Secrets fehlen, Deployment übersprungen. Siehe README."
+          fi
+      - uses: actions/checkout@v4
+        if: steps.secrets.outputs.da
+      - uses: actions/setup-node@v4
+        if: steps.secrets.outputs.da
+        with:
+          node-version: 22
+      - name: Paket zusammenstellen
+        if: steps.secrets.outputs.da
+        # Nur diese Dateien kommen auf den Server. Fotos und config.php sind nie dabei.
+        run: |
+          npm ci --ignore-scripts
+          npm run vendor
+          mkdir -p dist/config dist/storage
+          cp -r public src dist/
+          cp config/.htaccess config/config.example.php dist/config/
+          cp storage/.htaccess dist/storage/
+      - name: Per FTPS hochladen
+        if: steps.secrets.outputs.da
+        # Löscht auf dem Server nur Dateien, die diese Action selbst einmal hochgeladen hat.
+        uses: SamKirkland/FTP-Deploy-Action@a51268f67f6605236975928ae28b0f7e9971d50a # v4.3.6
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          security: strict
+          local-dir: ./dist/
+          server-dir: ${{ secrets.FTP_SERVER_DIR || './' }}
+          dangerous-clean-slate: false
+          exclude: |
+            config/config.php
+            storage/fotos/**
+            storage/sessions/**

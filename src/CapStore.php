@@ -1,0 +1,185 @@
+<?php
+declare(strict_types=1);
+
+namespace MyCaps;
+
+use PDO;
+
+/** Kronkorken in der Datenbank, Fotos als Dateien außerhalb des Webroots. */
+final class CapStore
+{
+    private const MAX_FOTO_BYTES = 5 * 1024 * 1024;
+    private const MAX_KANTE = 4096;
+    private const MAX_DIMENSIONEN = 2048;
+
+    private PDO $db;
+    private string $fotoOrdner;
+
+    public function __construct(PDO $db, string $fotoOrdner)
+    {
+        $this->db = $db;
+        $this->fotoOrdner = $fotoOrdner;
+    }
+
+    /** Ändert sich mit jeder Änderung an der Sammlung. */
+    public function stand(): string
+    {
+        $zeile = $this->db->query(
+            "SELECT COUNT(*) AS n, COALESCE(SUM(CRC32(CONCAT_WS('|', id, foto, modell, notiz))), 0) AS s FROM caps"
+        )->fetch();
+        return hash('sha256', $zeile['n'] . '|' . $zeile['s']);
+    }
+
+    public function alle(): array
+    {
+        $zeilen = $this->db->query(
+            'SELECT id, foto, notiz, modell, vektor, erstellt_am FROM caps ORDER BY id DESC'
+        )->fetchAll();
+
+        return array_map([$this, 'ausgabe'], $zeilen);
+    }
+
+    private function ausgabe(array $z): array
+    {
+        return [
+            'id'          => (int) $z['id'],
+            'foto'        => substr($z['foto'], 0, 32),
+            'notiz'       => $z['notiz'],
+            'modell'      => $z['modell'],
+            'vektor'      => base64_encode($z['vektor']),
+            'erstellt_am' => $z['erstellt_am'],
+        ];
+    }
+
+    public function anlegen(?array $upload, string $vektor, string $modell, string $notiz): array
+    {
+        $vektorBytes = $this->pruefeVektor($vektor);
+        $this->pruefeModell($modell);
+        $notiz = $this->pruefeNotiz($notiz);
+        $tmp = $this->pruefeFoto($upload);
+
+        if (!is_dir($this->fotoOrdner) && !mkdir($this->fotoOrdner, 0755, true) && !is_dir($this->fotoOrdner)) {
+            throw new \RuntimeException('Foto-Ordner kann nicht angelegt werden.');
+        }
+        // Der Dateiname kommt nie vom Client.
+        $name = bin2hex(random_bytes(16)) . '.jpg';
+        $ziel = $this->fotoOrdner . '/' . $name;
+        if (!move_uploaded_file($tmp, $ziel)) {
+            throw new \RuntimeException('Foto kann nicht gespeichert werden.');
+        }
+
+        try {
+            $this->db->prepare('INSERT INTO caps (foto, notiz, modell, vektor) VALUES (?, ?, ?, ?)')
+                ->execute([$name, $notiz, $modell, $vektorBytes]);
+        } catch (\Throwable $e) {
+            unlink($ziel);
+            throw $e;
+        }
+
+        $stmt = $this->db->prepare('SELECT id, foto, notiz, modell, vektor, erstellt_am FROM caps WHERE id = ?');
+        $stmt->execute([(int) $this->db->lastInsertId()]);
+        return $this->ausgabe($stmt->fetch());
+    }
+
+    public function notizAendern(int $id, string $notiz): void
+    {
+        $this->zeile($id);
+        $this->db->prepare('UPDATE caps SET notiz = ? WHERE id = ?')
+            ->execute([$this->pruefeNotiz($notiz), $id]);
+    }
+
+    public function vektorAendern(int $id, string $vektor, string $modell): void
+    {
+        $this->zeile($id);
+        $this->pruefeModell($modell);
+        $this->db->prepare('UPDATE caps SET vektor = ?, modell = ? WHERE id = ?')
+            ->execute([$this->pruefeVektor($vektor), $modell, $id]);
+    }
+
+    public function loeschen(int $id): void
+    {
+        $foto = $this->zeile($id)['foto'];
+        $this->db->prepare('DELETE FROM caps WHERE id = ?')->execute([$id]);
+        $pfad = $this->fotoOrdner . '/' . $foto;
+        if (is_file($pfad)) {
+            unlink($pfad);
+        }
+    }
+
+    public function fotoPfad(int $id): string
+    {
+        $pfad = $this->fotoOrdner . '/' . $this->zeile($id)['foto'];
+        if (!is_file($pfad)) {
+            throw new ApiException(404, 'Foto nicht gefunden.');
+        }
+        return $pfad;
+    }
+
+    private function zeile(int $id): array
+    {
+        $stmt = $this->db->prepare('SELECT id, foto FROM caps WHERE id = ?');
+        $stmt->execute([$id]);
+        $zeile = $stmt->fetch();
+        if ($zeile === false) {
+            throw new ApiException(404, 'Kronkorken nicht gefunden.');
+        }
+        return $zeile;
+    }
+
+    private function pruefeFoto(?array $upload): string
+    {
+        $fehler = $upload['error'] ?? UPLOAD_ERR_NO_FILE;
+        if ($fehler === UPLOAD_ERR_INI_SIZE || $fehler === UPLOAD_ERR_FORM_SIZE) {
+            throw new ApiException(413, 'Das Foto ist zu groß.');
+        }
+        if ($fehler !== UPLOAD_ERR_OK || !is_string($upload['tmp_name'])) {
+            throw new ApiException(400, 'Es wurde kein Foto übertragen.');
+        }
+        if (filesize($upload['tmp_name']) > self::MAX_FOTO_BYTES) {
+            throw new ApiException(413, 'Das Foto ist zu groß.');
+        }
+        $info = @getimagesize($upload['tmp_name']);
+        if ($info === false || $info[2] !== IMAGETYPE_JPEG) {
+            throw new ApiException(415, 'Nur JPEG-Fotos sind erlaubt.');
+        }
+        if ($info[0] > self::MAX_KANTE || $info[1] > self::MAX_KANTE) {
+            throw new ApiException(413, 'Die Abmessungen des Fotos sind zu groß.');
+        }
+        return $upload['tmp_name'];
+    }
+
+    private function pruefeVektor(string $base64): string
+    {
+        $bytes = base64_decode($base64, true);
+        if ($bytes === false || $bytes === '' || strlen($bytes) % 4 !== 0
+            || strlen($bytes) > self::MAX_DIMENSIONEN * 4) {
+            throw new ApiException(400, 'Der Vektor ist ungültig.');
+        }
+        $summe = 0.0;
+        foreach (unpack('g*', $bytes) as $wert) {
+            $summe += $wert * $wert;
+        }
+        if (!is_finite($summe) || abs($summe - 1.0) > 0.01) {
+            throw new ApiException(400, 'Der Vektor ist nicht normiert.');
+        }
+        return $bytes;
+    }
+
+    private function pruefeModell(string $modell): void
+    {
+        if ($modell === '' || strlen($modell) > 190) {
+            throw new ApiException(400, 'Der Modellname ist ungültig.');
+        }
+    }
+
+    private function pruefeNotiz(string $notiz): string
+    {
+        $notiz = trim($notiz);
+        // Zeichen statt Bytes zählen, ohne mbstring vorauszusetzen; false bei ungültigem UTF-8.
+        $laenge = preg_match_all('/./us', $notiz);
+        if ($laenge === false || $laenge > 500) {
+            throw new ApiException(400, 'Die Notiz ist ungültig oder länger als 500 Zeichen.');
+        }
+        return $notiz;
+    }
+}
