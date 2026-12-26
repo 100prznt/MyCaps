@@ -27,7 +27,15 @@ Die Bilderkennung (DINOv2 über Transformers.js) läuft komplett im Browser, der
 5. **Konfiguration**: `config/config.example.php` als `config/config.php` ausfüllen und selbst auf den Server laden. Den Passwort-Hash erzeugt `php bin/passwort-hash.php`.
 
 Das Deployment rührt `config/config.php`, `storage/fotos/` und `storage/sessions/` nicht an.
-Für eine Sicherung genügen `storage/fotos/` und ein Datenbank-Export.
+
+## Backup und Wiederherstellung
+
+*Sammlung → Backup herunterladen* liefert ein ZIP mit allen Fotos und `caps.sql`. Zum Wiederherstellen:
+
+1. `caps.sql` importieren, z. B. mit phpMyAdmin. Die Tabelle `caps` muss dabei leer sein oder fehlen.
+2. Den Inhalt von `fotos/` nach `storage/fotos/` auf den Server laden.
+
+Nicht enthalten sind `config/config.php` und die Tabelle `login_versuche`. Auf einem neuen Server zusätzlich `sql/schema.sql` importieren.
 
 ## Entwicklung
 

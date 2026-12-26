@@ -97,7 +97,7 @@ section, form { display: grid; gap: .9rem; }
 #raster img { width: 100%; display: block; }
 #raster span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #veraltet { display: grid; gap: .5rem; padding: 1rem; background: var(--flaeche); border-left: 4px solid var(--gold); }
-#abmelden { justify-self: start; }
+#backup, #abmelden { justify-self: start; }
 
 dialog { width: min(26rem, calc(100vw - 2rem)); border: 0; border-radius: 1rem; background: var(--grund); color: var(--text); }
 dialog::backdrop { background: #000a; }

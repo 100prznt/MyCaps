@@ -264,6 +264,17 @@ $('neu-berechnen').addEventListener('click', async () => {
   }
 });
 
+$('backup').addEventListener('click', async () => {
+  try {
+    // Vorher prüfen, sonst würde bei abgelaufener Sitzung die Fehlermeldung die Seite ersetzen.
+    if (!(await api.status()).angemeldet) return anmeldungZeigen();
+    location.assign(api.backupUrl);
+    melden('Der Download startet. Bei vielen Fotos kann er etwas dauern.');
+  } catch (fehler) {
+    melden(fehler.message, true);
+  }
+});
+
 // ---------- Anmeldung und Start ----------
 
 function anmeldungZeigen() {

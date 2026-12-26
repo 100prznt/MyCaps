@@ -106,6 +106,41 @@ final class CapStore
         }
     }
 
+    /** Alle Fotos und ein SQL-Skript, das die Tabelle samt Vektoren wiederherstellt. */
+    public function backup(): ZipStrom
+    {
+        $tabelle = $this->db->query('SHOW CREATE TABLE caps')->fetch()['Create Table'];
+        $sql = "-- MyCaps-Backup vom " . date('d.m.Y H:i') . "\n"
+            . "SET NAMES utf8mb4;\n\n"
+            . preg_replace('/^CREATE TABLE/', 'CREATE TABLE IF NOT EXISTS', $tabelle) . ";\n\n";
+
+        $zip = new ZipStrom();
+        $fehlend = [];
+        $zeilen = $this->db->query('SELECT id, foto, notiz, modell, vektor, erstellt_am FROM caps ORDER BY id');
+        foreach ($zeilen as $z) {
+            $sql .= 'INSERT INTO caps (id, foto, notiz, modell, vektor, erstellt_am) VALUES (' . implode(', ', [
+                (int) $z['id'],
+                $this->db->quote($z['foto']),
+                $this->db->quote($z['notiz']),
+                $this->db->quote($z['modell']),
+                "X'" . bin2hex($z['vektor']) . "'",
+                $this->db->quote($z['erstellt_am']),
+            ]) . ");\n";
+
+            $pfad = $this->fotoOrdner . '/' . $z['foto'];
+            if (is_file($pfad)) {
+                $zip->datei('fotos/' . $z['foto'], $pfad);
+            } else {
+                $fehlend[] = 'Nr. ' . $z['id'] . ': ' . $z['foto'];
+            }
+        }
+        $zip->text('caps.sql', $sql);
+        if ($fehlend) {
+            $zip->text('FEHLENDE-FOTOS.txt', "Diese Fotos lagen nicht auf dem Server:\n" . implode("\n", $fehlend) . "\n");
+        }
+        return $zip;
+    }
+
     public function fotoPfad(int $id): string
     {
         $pfad = $this->fotoOrdner . '/' . $this->zeile($id)['foto'];
