@@ -1,1 +1,45 @@
 # MyCaps
+
+Webapp zur Dublettenprüfung für eine Kronkorken-Sammlung: Foto machen, ähnlichste Treffer ansehen, „Habe ich“ oder „Neu“.
+Die Bilderkennung (DINOv2 über Transformers.js) läuft komplett im Browser, der Server speichert nur.
+
+## Voraussetzungen
+
+- PHP 7.4 oder neuer mit `pdo_mysql`
+- MySQL oder MariaDB
+- HTTPS, sonst gibt der Browser die Kamera nicht frei
+- Apache mit `.htaccess` (`mod_headers` empfohlen, damit die Erkennung mehrere Threads nutzen kann)
+
+## Einrichtung
+
+1. **Subdomain** anlegen und ihr Webroot auf den Unterordner `public/` zeigen lassen. `src/`, `config/` und `storage/` liegen daneben und sind nicht per URL erreichbar.
+2. **Datenbank** anlegen und `sql/schema.sql` importieren, z. B. mit phpMyAdmin.
+3. **FTP-Zugang** nur für dieses Verzeichnis anlegen und in GitHub unter *Settings → Secrets and variables → Actions* eintragen:
+
+   | Secret | Inhalt |
+   |---|---|
+   | `FTP_SERVER` | Hostname, passend zum TLS-Zertifikat |
+   | `FTP_USERNAME` | Benutzer |
+   | `FTP_PASSWORD` | Passwort |
+   | `FTP_SERVER_DIR` | Optional: Zielordner mit `/` am Ende, wenn der Zugang nicht direkt dort landet |
+
+4. **Deployen**: Push auf `main` oder die Action von Hand starten.
+5. **Konfiguration**: `config/config.example.php` als `config/config.php` ausfüllen und selbst auf den Server laden. Den Passwort-Hash erzeugt `php bin/passwort-hash.php`.
+
+Das Deployment rührt `config/config.php`, `storage/fotos/` und `storage/sessions/` nicht an.
+Für eine Sicherung genügen `storage/fotos/` und ein Datenbank-Export.
+
+## Entwicklung
+
+```sh
+npm ci --ignore-scripts
+npm run vendor                      # Transformers.js nach public/vendor kopieren
+php -S localhost:8080 -t public     # auf localhost funktioniert die Kamera auch ohne HTTPS
+npm test
+```
+
+## Modell wechseln
+
+Modell, Revision und Quantisierung stehen in `public/js/modell.js` und werden zu jedem Vektor gespeichert.
+Nach einer Änderung bietet die Sammlung „Neu berechnen“ an und erzeugt die Vektoren aus den gespeicherten Fotos neu.
+Wer die Verarbeitung in `erkennung.js` oder `erkennung-worker.js` ändert, muss in `modell.js` auch `VORVERARBEITUNG` hochzählen.
