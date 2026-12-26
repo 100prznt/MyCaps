@@ -39,6 +39,8 @@ export const notizAendern = (id, notiz) => anfrage('notiz', { id, daten: { notiz
 export const loeschen = (id) => anfrage('loeschen', { id, daten: {} });
 export const fotoUrl = (cap) => `api.php?aktion=foto&id=${cap.id}&v=${cap.foto}`;
 
+export const backupUrl = 'api.php?aktion=backup';
+
 export async function sammlung() {
   const { caps } = await anfrage('caps');
   return caps.map(mitVektor);
