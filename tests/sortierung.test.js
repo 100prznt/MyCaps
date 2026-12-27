@@ -21,6 +21,11 @@ test('nach Zeitstempel, bei Gleichstand nach Nummer', () => {
 test('nach Brauerei: Umlaute und Groß-/Kleinschreibung egal, ohne Namen am Ende', () =>
   assert.deepEqual(ids('brauerei'), [4, 6, 3, 1, 5, 2]));
 
+test('nach Brauerei: „Uni“ ganz unten, noch nach „Unbekannt“', () => {
+  const mitUni = [cap(7, 'Uni', '2026-01-09 10:00:00'), cap(8, 'uni ', '2026-01-10 10:00:00'), cap(9, 'Union', '2026-01-01 09:00:00'), ...caps];
+  assert.deepEqual(sortieren(mitUni, 'brauerei').map((c) => c.id), [4, 6, 3, 9, 1, 5, 2, 8, 7]);
+});
+
 test('nach Farbe: Unbunte hell nach dunkel, dann ab Rot, ohne Farbe am Ende', () => {
   const farben = {
     1: { helligkeit: 0.5, buntheit: 0.2, farbton: 2.4 },
