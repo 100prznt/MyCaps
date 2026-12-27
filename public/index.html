@@ -14,7 +14,7 @@
   <main id="login" hidden>
     <form id="login-form">
       <img src="icon.svg" alt="" width="72" height="72">
-      <h1>MyCaps</h1>
+      <h1>Elias’ Kronkorkensammlung</h1>
       <label>Benutzername <input name="user" autocomplete="username" autocapitalize="none" required></label>
       <label>Passwort <input name="passwort" type="password" autocomplete="current-password" required></label>
       <button class="haupt">Anmelden</button>
@@ -24,6 +24,7 @@
 
   <div id="app" hidden>
     <header>
+      <h1>Elias’ Kronkorkensammlung</h1>
       <p><strong id="anzahl">0</strong> von <span id="ziel">500</span> <small id="offen-anzahl"></small></p>
       <progress id="zaehler" value="0" max="500" aria-label="Fortschritt der Sammlung"></progress>
       <nav>
@@ -97,6 +98,11 @@
       <button id="abmelden">Abmelden</button>
     </main>
   </div>
+
+  <footer>
+    Für die Entwicklung dieser App mussten zahlreiche Biere verkostet werden, selbstverständlich nur der Kronkorken wegen.
+    Einzig nüchterner Beteiligter war die KI. Etwaige Fehler bitten wir daher zu verzeihen. Prost! 🍻
+  </footer>
 
   <dialog id="detail">
     <form id="detail-form">
