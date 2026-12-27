@@ -285,7 +285,8 @@ $('ausloesen').addEventListener('click', async () => {
     if (abbruch()) return;
     aktuell.vektor = drehungen[0];
     trefferZeigen(aehnlichste(drehungen, caps, MODELL_KENNUNG));
-    $('speichern').disabled = $('unbekannt').disabled = false;
+    $('speichern').disabled = false;
+    unbekanntAbgleichen();
   } catch (fehler) {
     if (abbruch()) return;
     console.error(fehler);
@@ -307,7 +308,7 @@ ladefortschritt((anteil) => {
 
 function trefferZeigen(treffer) {
   const ausgelassen = caps.filter((cap) => cap.modell !== MODELL_KENNUNG).length;
-  let text = treffer.length ? 'Ist einer davon derselbe?' : 'Noch nichts zum Vergleichen vorhanden.';
+  let text = treffer.length ? 'Ist dein Kronkorken schon in der Sammlung?' : 'Noch nichts zum Vergleichen vorhanden.';
   if (ausgelassen) text += ` ${ausgelassen} Einträge mit altem Modell wurden nicht verglichen.`;
   fortschritt(text, 1);
   $('treffer').replaceChildren(
@@ -319,7 +320,7 @@ function trefferZeigen(treffer) {
         element('span', {}, bezeichnung(cap), element('br'), element('small', { className: 'hinweis', textContent: `${cap.zu_pruefen ? 'Zu prüfen · ' : ''}Ähnlichkeit ${(wert * 100).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}\u00a0%` })),
         ich.admin && cap.zu_pruefen
           ? element('button', { textContent: 'Einbuchen', onclick: (e) => trefferEinbuchen(cap, e.target) })
-          : element('button', { textContent: ich.admin ? 'Habe ich' : 'Gibt es schon', onclick: () => pruefungBeenden(`Schon vorhanden: ${bezeichnung(cap)}`) }),
+          : element('button', { textContent: 'Das ist er', onclick: () => pruefungBeenden(`Schon vorhanden: ${bezeichnung(cap)}`) }),
       ),
     ),
   );
@@ -350,6 +351,12 @@ function pruefungBeenden(text = '') {
 
 const alsJpeg = (bild) => new Promise((fertig) => bild.toBlob(fertig, 'image/jpeg', 0.92));
 
+/** Steht schon eine Brauerei im Feld, wäre ein Tipp auf „Unbekannt“ ein Versehen. */
+function unbekanntAbgleichen() {
+  $('unbekannt').disabled = $('speichern').disabled || $('speichern-form').elements.notiz.value.trim() !== '';
+}
+
+$('speichern-form').elements.notiz.addEventListener('input', unbekanntAbgleichen);
 $('unbekannt').addEventListener('click', () => neuSpeichern('Unbekannt'));
 $('verwerfen').addEventListener('click', () => pruefungBeenden());
 
@@ -370,6 +377,7 @@ async function neuSpeichern(brauerei) {
     return melden(fehler.message, true);
   } finally {
     gesperrt.forEach((knopf) => { knopf.disabled = false; });
+    unbekanntAbgleichen();
   }
   // Lokal ergänzen statt neu laden. Ein paralleles Neuladen kann den Eintrag schon enthalten.
   caps = [neu, ...caps.filter((cap) => cap.id !== neu.id)];

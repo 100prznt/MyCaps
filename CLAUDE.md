@@ -23,7 +23,7 @@ Auf dem Server läuft keine KI, normaler Webspace genügt.
 1. **Aufnahme:** Handykamera im Browser mit Kreis-Overlay, danach rund ausschneiden. Keine automatische Kreiserkennung nötig.
 2. **Fingerabdruck:** Vortrainiertes Modell (Kandidaten: DINOv2 oder CLIP) über Transformers.js erzeugt einen Vektor. Kein eigenes Training. Das Modell wird beim ersten Aufruf geladen und im Browser gecacht.
 3. **Vergleich:** Kosinus-Ähnlichkeit gegen alle gespeicherten Vektoren. Bei 500 Stück genügt ein linearer Durchlauf, keine Vektordatenbank.
-4. **Entscheidung:** Die 3 bis 5 ähnlichsten Treffer anzeigen, der Nutzer wählt „Habe ich“ oder „Neu“. Nicht vollautomatisch entscheiden, weil sich manche Varianten nur minimal unterscheiden.
+4. **Entscheidung:** Die 3 bis 5 ähnlichsten Treffer anzeigen, der Nutzer wählt „Das ist er“ oder „Neu“. Nicht vollautomatisch entscheiden, weil sich manche Varianten nur minimal unterscheiden.
 
 ### Bekannte Stolperfallen
 

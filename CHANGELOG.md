@@ -4,6 +4,11 @@ Die Version steht auch in der Fußzeile der App und in `package.json`.
 Die App zeigt diese Datei an, deshalb Überschriften und Punkte in genau dieser Form schreiben.
 Aufbau: Hauptversion.Neue Funktionen.Kleine Änderungen und Korrekturen
 
+## 1.9.1 – 2026-12-27
+
+- „Unbekannt“ ist gesperrt, sobald eine Brauerei eingetippt ist
+- Klarere Texte nach dem Scannen: „Ist dein Kronkorken schon in der Sammlung?“ und „Das ist er“
+
 ## 1.9.0 – 2026-12-27
 
 - Sammlung lässt sich nach Zeit, Brauerei und Farbe sortieren
