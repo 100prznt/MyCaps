@@ -344,7 +344,7 @@ async function zugangAktion(name, aktion) {
     const passwort = await aktion();
     if (typeof passwort === 'string') {
       $('zugang-text').textContent = `MyCaps: ${new URL('.', document.baseURI)}\nBenutzername: ${name}\nPasswort: ${passwort}`;
-      $('zugang-teilen').textContent = navigator.share ? 'Teilen' : 'Kopieren';
+      $('zugang-kopieren').textContent = 'Zugangsdaten kopieren';
       $('zugang').hidden = false;
     }
     melden('');
@@ -363,17 +363,18 @@ $('freund-form').addEventListener('submit', async (e) => {
   if (await zugangAktion(name, () => api.freundAnlegen(name))) e.target.reset();
 });
 
-$('zugang-teilen').addEventListener('click', async () => {
-  const text = $('zugang-text').textContent;
+// Bewusst kein navigator.share: Je nach Ziel-App kam dort eine leere Nachricht an.
+$('zugang-kopieren').addEventListener('click', async () => {
+  let kopiert;
   try {
-    if (navigator.share) await navigator.share({ text });
-    else {
-      await navigator.clipboard.writeText(text);
-      $('zugang-teilen').textContent = 'Kopiert';
-    }
-  } catch (fehler) {
-    if (fehler.name !== 'AbortError') melden('Teilen nicht möglich. Bitte den Text von Hand kopieren.', true);
+    await navigator.clipboard.writeText($('zugang-text').textContent);
+    kopiert = true;
+  } catch {
+    // Zwischenablage gesperrt: Text markieren und den älteren Weg versuchen.
+    getSelection().selectAllChildren($('zugang-text'));
+    kopiert = document.execCommand('copy');
   }
+  $('zugang-kopieren').textContent = kopiert ? 'Kopiert, jetzt in eine Nachricht einfügen' : 'Text ist markiert, bitte von Hand kopieren';
 });
 
 $('backup').addEventListener('click', async () => {
