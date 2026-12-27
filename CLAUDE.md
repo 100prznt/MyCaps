@@ -71,6 +71,7 @@ Zuerst mit 20 bis 30 Stück testen, darunter ein paar sehr ähnliche, bevor die 
 - Fotos liegen in `storage/fotos` außerhalb des Webroots und werden nur nach Login über `api.php` ausgeliefert.
 - Admin steht in `config.php`, Freunde in der Tabelle `nutzer`. In `api.php` sind Aktionen für Freunde gesperrt, solange sie nicht in `$fuerFreunde` stehen.
 - Kronkorken von Freunden haben `zu_pruefen = 1`, bis der Admin sie einbucht. Zum Ziel zählen nur eingebuchte, verglichen wird mit allen.
+- Der Tab „Scannen“ heißt im Code weiterhin `pruefen`.
 - Das Feld `notiz` heißt in der Oberfläche „Brauerei“.
 - Beim Fotoaustausch ändern sich nur Foto (neuer Dateiname), Vektor und Modell, nie Zeitstempel, Autor, Brauerei oder Status.
 - Bei jeder Veröffentlichung Version in `package.json`, `public/index.html` und `CHANGELOG.md` erhöhen, ein Test prüft die Übereinstimmung.

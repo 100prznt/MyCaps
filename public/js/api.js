@@ -34,6 +34,7 @@ async function anfrage(aktion, { id, daten } = {}) {
 
 export const status = () => anfrage('status');
 export const anmelden = (user, passwort) => anfrage('anmelden', { daten: { user, passwort } });
+export const passwortAendern = (passwort) => anfrage('passwort', { daten: { passwort } });
 export const abmelden = () => anfrage('abmelden', { daten: {} });
 export const notizAendern = (id, notiz) => anfrage('notiz', { id, daten: { notiz } });
 export const loeschen = (id) => anfrage('loeschen', { id, daten: {} });

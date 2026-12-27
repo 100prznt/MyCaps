@@ -89,6 +89,22 @@ final class Auth
         }
     }
 
+    /** Freunde ändern ihr Passwort selbst. Diese Sitzung bleibt gültig, alle anderen enden. */
+    public function passwortAendern(Nutzer $nutzer, string $passwort): void
+    {
+        if ($nutzer->admin) {
+            throw new ApiException(400, 'Das Passwort des Admins steht in config/config.php.');
+        }
+        // bcrypt wertet nur 72 Bytes aus, Längeres würde stillschweigend abgeschnitten.
+        if (strlen($passwort) < 10 || strlen($passwort) > 72) {
+            throw new ApiException(400, 'Das Passwort muss 10 bis 72 Zeichen lang sein. Umlaute und Emojis zählen mehrfach.');
+        }
+        $hash = password_hash($passwort, PASSWORD_BCRYPT);
+        $this->db->prepare('UPDATE nutzer SET password_hash = ? WHERE name = ?')->execute([$hash, $nutzer->name]);
+        session_regenerate_id(true);
+        $_SESSION['login'] = self::kennung(['user' => $nutzer->name, 'password_hash' => $hash]);
+    }
+
     public function abmelden(): void
     {
         $_SESSION = [];

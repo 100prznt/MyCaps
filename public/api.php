@@ -73,7 +73,7 @@ try {
     }
 
     // Alles, was hier nicht steht, ist nur für den Admin. Neue Aktionen sind damit zunächst gesperrt.
-    $fuerFreunde = ['POST abmelden', 'GET caps', 'GET foto', 'POST anlegen', 'POST foto', 'POST notiz', 'POST loeschen'];
+    $fuerFreunde = ['POST abmelden', 'POST passwort', 'GET caps', 'GET foto', 'POST anlegen', 'POST foto', 'POST notiz', 'POST loeschen'];
     if ($nutzer !== null && !$nutzer->admin && !in_array($aktion, array_merge($oeffentlich, $fuerFreunde), true)) {
         throw new ApiException(403, 'Dafür fehlt dir die Berechtigung.');
     }
@@ -95,6 +95,11 @@ try {
 
         case 'POST abmelden':
             $auth->abmelden();
+            antwort(['ok' => true]);
+            break;
+
+        case 'POST passwort':
+            $auth->passwortAendern($nutzer, feld('passwort'));
             antwort(['ok' => true]);
             break;
 

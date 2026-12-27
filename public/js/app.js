@@ -3,6 +3,7 @@ import { Aufnahme } from './aufnahme.js';
 import { changelogLesen } from './changelog.js';
 import { alleDrehungen, fingerabdruck, ladefortschritt, vorbereiten } from './erkennung.js';
 import { MODELL_KENNUNG } from './modell.js';
+import { statistik } from './statistik.js';
 import { Tischplaner } from './tischplaner.js';
 import { aehnlichste } from './vergleich.js';
 
@@ -17,6 +18,7 @@ const planer = new Tischplaner({
 });
 
 let caps = [];
+let freundeNamen = [];
 let ziel = 500;
 let ich = { name: '', admin: false };
 let ansicht = 'pruefen';
@@ -82,6 +84,7 @@ function sammlungZeigen() {
   );
 
   if (ansicht === 'tisch') planer.zeigen(caps, ziel);
+  statistikZeigen();
 
   const veraltet = caps.filter((cap) => cap.modell !== MODELL_KENNUNG).length;
   $('veraltet').hidden = veraltet === 0 || !ich.admin;
@@ -99,13 +102,20 @@ function ansichtWechseln(name) {
   $('pruefen').hidden = name !== 'pruefen';
   $('sammlung').hidden = name !== 'sammlung';
   $('tisch').hidden = name !== 'tisch';
+  $('ich').hidden = name !== 'ich';
   melden('');
   kameraAbgleichen();
   if (name === 'sammlung') {
     sammlungLaden().catch((f) => melden(f.message, true));
+  }
+  if (name === 'ich') {
+    sammlungLaden().catch((f) => melden(f.message, true));
     if (ich.admin) freundeLaden().catch((f) => melden(f.message, true));
   } else {
+    // Klartext-Passwörter nicht stehen lassen.
     $('zugang').hidden = true;
+    $('passwort-form').reset();
+    $('passwort-fehler').textContent = '';
   }
   if (name === 'tisch') {
     planer.zeigen(caps, ziel);
@@ -403,10 +413,53 @@ $('tisch-speichern').addEventListener('click', async () => {
   setTimeout(() => URL.revokeObjectURL(url), 60000);
 });
 
+// ---------- Ich ----------
+
+function statistikZeigen() {
+  if (!ich.admin) {
+    const eigene = statistik(caps).find((zeile) => zeile.name === ich.name);
+    $('ich-gescannt').textContent = eigene?.gescannt ?? 0;
+    $('ich-bestaetigt').textContent = eigene?.bestaetigt ?? 0;
+    $('ich-offen').textContent = eigene?.offen ?? 0;
+    return;
+  }
+  $('statistik-zeilen').replaceChildren(
+    ...statistik(caps, freundeNamen).map((zeile) =>
+      element(
+        'tr',
+        {},
+        element('th', { scope: 'row', textContent: zeile.name || ich.name }),
+        ...[zeile.gescannt, zeile.bestaetigt, zeile.offen].map((zahl) => element('td', { textContent: zahl })),
+      ),
+    ),
+  );
+}
+
+$('passwort-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const formular = e.target;
+  const { passwort, wiederholung } = formular.elements;
+  $('passwort-fehler').textContent = '';
+  if (passwort.value !== wiederholung.value) {
+    $('passwort-fehler').textContent = 'Die beiden Eingaben stimmen nicht überein.';
+    return;
+  }
+  try {
+    await api.passwortAendern(passwort.value);
+    formular.reset();
+    melden('Passwort geändert. Andere Geräte müssen sich neu anmelden.');
+    window.scrollTo(0, 0);
+  } catch (fehler) {
+    $('passwort-fehler').textContent = fehler.message;
+  }
+});
+
 // ---------- Freunde (nur Admin) ----------
 
 async function freundeLaden() {
   const freunde = await api.freunde();
+  freundeNamen = freunde.map(({ name }) => name);
+  statistikZeigen();
   $('freunde-liste').replaceChildren(
     ...freunde.map(({ name }) =>
       element(
@@ -519,11 +572,13 @@ function anmeldungZeigen() {
 async function appStarten(zustand) {
   ich = { name: zustand.name, admin: zustand.admin };
   ziel = zustand.ziel;
-  $('freunde').hidden = $('backup-bereich').hidden = !ich.admin;
+  $('ich-name').textContent = `Hallo ${ich.name}!`;
+  $('alle-statistik').hidden = $('freunde').hidden = $('backup-bereich').hidden = !ich.admin;
+  $('ich-statistik').hidden = $('passwort-form').hidden = ich.admin;
+  $('passwort-form').elements.username.value = $('passwort-form').elements.username.defaultValue = ich.name;
   $('speichern').textContent = ich.admin ? 'Neu, in die Sammlung' : 'Neu, zum Prüfen eintragen';
-  $('abmelden').textContent = `${ich.name} abmelden`;
   await sammlungLaden();
-  if (ich.admin && ansicht === 'sammlung') freundeLaden().catch((f) => melden(f.message, true));
+  if (ich.admin && ansicht === 'ich') freundeLaden().catch((f) => melden(f.message, true));
   $('login').hidden = true;
   $('app').hidden = false;
   kameraAbgleichen();

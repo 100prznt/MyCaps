@@ -4,6 +4,14 @@ Die Version steht auch in der Fußzeile der App und in `package.json`.
 Die App zeigt diese Datei an, deshalb Überschriften und Punkte in genau dieser Form schreiben.
 Aufbau: Hauptversion.Neue Funktionen.Kleine Änderungen und Korrekturen
 
+## 1.8.0 – 2026-12-27
+
+- Neuer Tab „Ich“: Freunde sehen, wie viele Kronkorken sie gescannt haben und wie viele bestätigt sind
+- Freunde können ihr Passwort selbst ändern
+- Statistik aller Freunde für den Admin
+- Freunde-Verwaltung, Backup und Abmelden sind von „Sammlung“ nach „Ich“ umgezogen
+- „Prüfen“ heißt jetzt „Scannen“
+
 ## 1.7.0 – 2026-12-27
 
 - Versionsangabe in der Fußzeile, ein Tipp darauf zeigt alle Neuerungen
