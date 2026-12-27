@@ -1,12 +1,12 @@
 # Changelog
 
 Die Version steht auch in der Fußzeile der App und in `package.json`.
+Die App zeigt diese Datei an, deshalb Überschriften und Punkte in genau dieser Form schreiben.
 Aufbau: Hauptversion.Neue Funktionen.Kleine Änderungen und Korrekturen
 
-## 1.6.1 – 2026-12-27
+## 1.7.0 – 2026-12-27
 
-- Versionsangabe in der Fußzeile
-- Changelog, rückwirkend ab der ersten Version
+- Versionsangabe in der Fußzeile, ein Tipp darauf zeigt alle Neuerungen
 
 ## 1.6.0 – 2026-12-27
 
