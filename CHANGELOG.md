@@ -4,6 +4,10 @@ Die Version steht auch in der Fußzeile der App und in `package.json`.
 Die App zeigt diese Datei an, deshalb Überschriften und Punkte in genau dieser Form schreiben.
 Aufbau: Hauptversion.Neue Funktionen.Kleine Änderungen und Korrekturen
 
+## 1.9.6 – 2026-12-27
+
+- Die Sammlung ist standardmäßig nach Farbe sortiert
+
 ## 1.9.5 – 2026-12-27
 
 - Vorgabe für die Anordnung im Tischplaner ist wieder „Regenbogen rundum“
