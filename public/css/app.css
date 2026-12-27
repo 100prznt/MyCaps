@@ -101,6 +101,14 @@ h2 { margin: 0; font-size: 1.15rem; }
 .raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr)); gap: .75rem; margin: 0; padding: 0; list-style: none; }
 .raster button { display: block; width: 100%; padding: 0; border: 0; background: none; border-radius: .6rem; font-size: .8rem; color: var(--leise); }
 .raster img { width: 100%; display: block; }
+.bild { position: relative; }
+.badge {
+  position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
+  max-width: 100%; padding: .1rem .5rem; border-radius: 1rem;
+  background: var(--marke); color: #fff; box-shadow: 0 0 0 1.5px var(--gold);
+  font-size: .7rem; font-weight: 600; line-height: 1.3;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
 .raster span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #offen img, img.offen { outline: 3px dashed var(--gold); outline-offset: -3px; }
 #freunde { padding-top: 1rem; border-top: 1px solid var(--linie); }
