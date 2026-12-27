@@ -193,8 +193,9 @@
   </dialog>
 
   <dialog id="detail">
-    <!-- Schickt das Foto direkt vom Browser an Google, damit es nicht öffentlich abrufbar sein muss. -->
-    <form id="lens-form" action="https://lens.google.com/v3/upload" method="post" enctype="multipart/form-data" target="_blank" rel="noopener" hidden>
+    <!-- Schickt das Foto direkt vom Browser an Google, damit es nicht öffentlich abrufbar sein muss.
+         noreferrer ist nötig: Mit unserer Domain im Origin-Header antwortet Lens mit 403. -->
+    <form id="lens-form" action="https://lens.google.com/v3/upload" method="post" enctype="multipart/form-data" target="_blank" rel="noopener noreferrer" hidden>
       <input type="file" name="encoded_image" accept="image/jpeg">
     </form>
     <form id="detail-form">
