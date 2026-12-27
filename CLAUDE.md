@@ -1,7 +1,7 @@
 # Kronkorken-Sammlung
 
 Webapp zur Dublettenprüfung für eine Kronkorken-Sammlung.
-Ziel: 500 **verschiedene** Kronkorken, die in einen Epoxidharz-Tisch eingegossen werden.
+Ziel: 493 **verschiedene** Kronkorken, die in einen Epoxidharz-Tisch eingegossen werden.
 
 Kernfrage der App: „Foto machen, habe ich den schon?“
 
@@ -39,7 +39,7 @@ Erste Version:
 - Dublettensuche
 - Kronkorken speichern (Foto, Vektor, Notiz)
 - Übersicht der Sammlung
-- Zähler bis 500
+- Zähler bis zum Ziel
 - Login
 
 Danach ergänzt: Backup, Zugänge für Freunde, Tischplaner für eine runde Platte (Geometrie in `public/js/tisch.js`).
@@ -73,6 +73,7 @@ Zuerst mit 20 bis 30 Stück testen, darunter ein paar sehr ähnliche, bevor die 
 - Kronkorken von Freunden haben `zu_pruefen = 1`, bis der Admin sie einbucht. Zum Ziel zählen nur eingebuchte, verglichen wird mit allen.
 - Namensvorschläge von Freunden stehen in `vorschlag`/`vorschlag_von`, `notiz` ändert sich erst mit der Übernahme. Je Kronkorken gibt es höchstens einen.
 - Google Lens bekommt das Foto per Formular-Upload aus dem Browser, nicht per Bild-URL, weil Fotos nicht öffentlich abrufbar sein dürfen. Der Endpunkt ist nicht offiziell dokumentiert.
+- Das Ziel 493 steht als `ZIEL` in `public/api.php` und ergibt sich aus den Vorgaben im Tischplaner (77 cm, Ringe). Nicht in `config.php`, weil das Deployment die nicht ändert.
 - Der Tab „Scannen“ heißt im Code weiterhin `pruefen`.
 - Das Feld `notiz` heißt in der Oberfläche „Brauerei“.
 - Beim Fotoaustausch ändern sich nur Foto (neuer Dateiname), Vektor und Modell, nie Zeitstempel, Autor, Brauerei oder Status.

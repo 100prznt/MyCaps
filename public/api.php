@@ -18,6 +18,9 @@ require $basis . '/src/Migration.php';
 require $basis . '/src/Nutzer.php';
 require $basis . '/src/ZipStrom.php';
 
+/** So viele Kronkorken passen auf den Tisch (Vorgaben im Tischplaner). Ein „ziel“ in älteren config.php wird ignoriert. */
+const ZIEL = 493;
+
 function antwort(array $daten, int $status = 200, array $header = []): void
 {
     http_response_code($status);
@@ -84,7 +87,7 @@ try {
                 'angemeldet' => $nutzer !== null,
                 'name'       => $nutzer !== null ? $nutzer->name : null,
                 'admin'      => $nutzer !== null && $nutzer->admin,
-                'ziel'       => (int) ($config['ziel'] ?? 500),
+                'ziel'       => ZIEL,
             ]);
             break;
 

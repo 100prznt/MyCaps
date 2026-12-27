@@ -11,7 +11,7 @@ export class Tischplaner {
   #info;
   #beiAuswahl;
   #caps = [];
-  #ziel = 500;
+  #ziel = 493;
   #start = 1;
   #belegung = [];
   #masse = null;

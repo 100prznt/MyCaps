@@ -21,7 +21,7 @@ const planer = new Tischplaner({
 
 let caps = [];
 let freundeNamen = [];
-let ziel = 500;
+let ziel = 493;
 let ich = { name: '', admin: false };
 let ansicht = 'pruefen';
 let pruefung = null; // { bild, vektor } des gerade geprüften Fotos
