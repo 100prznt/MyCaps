@@ -21,6 +21,7 @@ let ich = { name: '', admin: false };
 let ansicht = 'pruefen';
 let pruefung = null; // { bild, vektor } des gerade geprüften Fotos
 let detailCap = null;
+let tausch = null; // Kronkorken, dessen Foto gerade ersetzt wird
 let rechnetNeu = false;
 
 // ---------- Allgemein ----------
@@ -166,7 +167,7 @@ $('ausloesen').addEventListener('click', async () => {
   $('vorschau').src = bild.toDataURL('image/jpeg', 0.8);
   $('treffer').replaceChildren();
   $('speichern-form').reset();
-  $('speichern').disabled = true;
+  $('speichern').disabled = $('tausch-speichern').disabled = true;
   $('schritt-aufnahme').hidden = true;
   $('schritt-ergebnis').hidden = false;
   fortschritt('Bilderkennung wird vorbereitet …');
@@ -174,6 +175,14 @@ $('ausloesen').addEventListener('click', async () => {
   try {
     await vorbereiten();
     if (abbruch()) return;
+    if (tausch) {
+      aktuell.vektor = await fingerabdruck(bild);
+      if (abbruch()) return;
+      fortschritt('Das neue Foto. Darunter das bisherige zum Vergleich:', 1);
+      $('treffer').replaceChildren(element('li', {}, korkenbild(tausch), element('span', { textContent: bezeichnung(tausch) })));
+      $('tausch-speichern').disabled = false;
+      return;
+    }
     fortschritt('Vergleiche mit der Sammlung …', 0);
     // Ohne vergleichbare Einträge genügt der Vektor zum Speichern.
     const vergleichbar = caps.some((cap) => cap.modell === MODELL_KENNUNG);
@@ -246,6 +255,8 @@ function pruefungBeenden(text = '') {
   zurKamera();
 }
 
+const alsJpeg = (bild) => new Promise((fertig) => bild.toBlob(fertig, 'image/jpeg', 0.92));
+
 $('verwerfen').addEventListener('click', () => pruefungBeenden());
 
 $('speichern-form').addEventListener('submit', async (e) => {
@@ -256,8 +267,7 @@ $('speichern-form').addEventListener('submit', async (e) => {
   const gesperrt = $('schritt-ergebnis').querySelectorAll('button');
   gesperrt.forEach((knopf) => { knopf.disabled = true; });
   try {
-    const foto = await new Promise((fertig) => bild.toBlob(fertig, 'image/jpeg', 0.92));
-    neu = await api.anlegen(foto, vektor, MODELL_KENNUNG, e.target.elements.notiz.value);
+    neu = await api.anlegen(await alsJpeg(bild), vektor, MODELL_KENNUNG, e.target.elements.notiz.value);
   } catch (fehler) {
     return melden(fehler.message, true);
   } finally {
@@ -267,6 +277,49 @@ $('speichern-form').addEventListener('submit', async (e) => {
   caps = [neu, ...caps.filter((cap) => cap.id !== neu.id)];
   sammlungZeigen();
   pruefungBeenden(ich.admin ? 'Gespeichert.' : 'Gespeichert und zu prüfen. Regulär zählt der Kronkorken, sobald er übergeben und eingebucht ist.');
+});
+
+// ---------- Foto austauschen ----------
+
+function tauschSetzen(cap) {
+  tausch = cap;
+  $('tausch').hidden = $('tausch-knoepfe').hidden = !cap;
+  $('speichern-form').hidden = Boolean(cap);
+  $('ausloesen').textContent = cap ? 'Neues Foto aufnehmen' : 'Foto prüfen';
+  if (cap) $('tausch-text').textContent = `Neues Foto für ${bezeichnung(cap)} (Nr. ${cap.id}). Alles andere bleibt unverändert.`;
+}
+
+$('detail-tauschen').addEventListener('click', () => {
+  $('detail').close();
+  tauschSetzen(detailCap);
+  ansichtWechseln('pruefen');
+  pruefungBeenden();
+});
+$('tausch-nochmal').addEventListener('click', () => pruefungBeenden());
+$('tausch-abbrechen').addEventListener('click', () => {
+  tauschSetzen(null);
+  pruefungBeenden();
+  ansichtWechseln('sammlung');
+});
+$('tausch-speichern').addEventListener('click', async () => {
+  if (!pruefung?.vektor || !tausch) return;
+  const { bild, vektor } = pruefung;
+  const knoepfe = [$('tausch-speichern'), $('tausch-nochmal'), $('tausch-abbrechen')];
+  knoepfe.forEach((knopf) => { knopf.disabled = true; });
+  let neu;
+  try {
+    neu = await api.fotoAustauschen(tausch.id, await alsJpeg(bild), vektor, MODELL_KENNUNG);
+  } catch (fehler) {
+    return melden(fehler.message, true);
+  } finally {
+    knoepfe.forEach((knopf) => { knopf.disabled = false; });
+  }
+  caps = caps.map((cap) => (cap.id === neu.id ? neu : cap));
+  tauschSetzen(null);
+  pruefungBeenden();
+  ansichtWechseln('sammlung');
+  melden(`Foto ersetzt: ${bezeichnung(neu)}`);
+  window.scrollTo(0, 0);
 });
 
 // ---------- Sammlung ----------
@@ -283,7 +336,7 @@ function detailOeffnen(cap) {
   const aenderbar = darfAendern(cap);
   $('detail-brauerei').hidden = aenderbar;
   $('detail-brauerei').textContent = `Brauerei: ${cap.notiz || 'nicht angegeben'}`;
-  $('detail-eingabe').hidden = $('detail-speichern').hidden = $('detail-loeschen').hidden = !aenderbar;
+  $('detail-eingabe').hidden = $('detail-speichern').hidden = $('detail-loeschen').hidden = $('detail-tauschen').hidden = !aenderbar;
   $('detail-form').elements.notiz.value = cap.notiz;
   $('detail-fehler').textContent = '';
   $('detail').showModal();
@@ -482,7 +535,14 @@ document.addEventListener('visibilitychange', () => {
   if (!document.hidden && !rechnetNeu) sammlungLaden().catch(() => {});
 });
 for (const knopf of document.querySelectorAll('nav button')) {
-  knopf.addEventListener('click', () => ansichtWechseln(knopf.dataset.ansicht));
+  knopf.addEventListener('click', () => {
+    // Wer woanders hin tippt, bricht den Fotoaustausch ab.
+    if (tausch) {
+      tauschSetzen(null);
+      pruefungBeenden();
+    }
+    ansichtWechseln(knopf.dataset.ansicht);
+  });
 }
 
 try {

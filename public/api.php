@@ -73,7 +73,7 @@ try {
     }
 
     // Alles, was hier nicht steht, ist nur für den Admin. Neue Aktionen sind damit zunächst gesperrt.
-    $fuerFreunde = ['POST abmelden', 'GET caps', 'GET foto', 'POST anlegen', 'POST notiz', 'POST loeschen'];
+    $fuerFreunde = ['POST abmelden', 'GET caps', 'GET foto', 'POST anlegen', 'POST foto', 'POST notiz', 'POST loeschen'];
     if ($nutzer !== null && !$nutzer->admin && !in_array($aktion, array_merge($oeffentlich, $fuerFreunde), true)) {
         throw new ApiException(403, 'Dafür fehlt dir die Berechtigung.');
     }
@@ -114,6 +114,11 @@ try {
         case 'POST anlegen':
             $neu = $caps->anlegen($nutzer, $_FILES['foto'] ?? null, feld('vektor'), feld('modell'), feld('notiz'));
             antwort(['cap' => $neu], 201);
+            break;
+
+        case 'POST foto':
+            $cap = $caps->fotoAustauschen($nutzer, $id, $_FILES['foto'] ?? null, feld('vektor'), feld('modell'));
+            antwort(['cap' => $cap]);
             break;
 
         case 'POST notiz':

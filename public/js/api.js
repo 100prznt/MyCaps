@@ -59,6 +59,11 @@ export async function anlegen(foto, vektor, modell, notiz) {
   return mitVektor(cap);
 }
 
+export async function fotoAustauschen(id, foto, vektor, modell) {
+  const { cap } = await anfrage('foto', { id, daten: { foto, vektor: zuBase64(vektor), modell } });
+  return mitVektor(cap);
+}
+
 export const vektorAendern = (id, vektor, modell) =>
   anfrage('vektor', { id, daten: { vektor: zuBase64(vektor), modell } });
 

@@ -37,6 +37,10 @@
     <p id="meldung" role="status" hidden></p>
 
     <main id="pruefen">
+      <div id="tausch" hidden>
+        <p id="tausch-text"></p>
+        <button id="tausch-abbrechen">Abbrechen</button>
+      </div>
       <section id="schritt-aufnahme">
         <div class="buehne">
           <video id="video" playsinline muted></video>
@@ -67,6 +71,10 @@
           <button id="speichern" class="haupt">Neu, in die Sammlung</button>
           <button type="button" id="verwerfen">Verwerfen</button>
         </form>
+        <div id="tausch-knoepfe" class="reihe" hidden>
+          <button id="tausch-nochmal">Nochmal aufnehmen</button>
+          <button id="tausch-speichern" class="haupt">Foto ersetzen</button>
+        </div>
       </section>
     </main>
 
@@ -146,6 +154,7 @@
       <p class="fehler" id="detail-fehler" role="alert"></p>
       <button type="button" id="detail-einbuchen" class="haupt">Einbuchen</button>
       <button id="detail-speichern">Speichern</button>
+      <button type="button" id="detail-tauschen">Foto austauschen</button>
       <div class="reihe">
         <button type="button" id="detail-schliessen">Schließen</button>
         <button type="button" id="detail-loeschen" class="gefahr">Löschen</button>

@@ -125,7 +125,8 @@ h2 { margin: 0; font-size: 1.15rem; }
 #freunde-liste span { flex: 1 0 100%; font-weight: 600; overflow-wrap: anywhere; }
 #zugang { display: grid; gap: .5rem; padding: 1rem; background: var(--flaeche); border-left: 4px solid var(--gold); }
 #zugang-text { white-space: pre-line; overflow-wrap: anywhere; user-select: all; }
-#veraltet { display: grid; gap: .5rem; padding: 1rem; background: var(--flaeche); border-left: 4px solid var(--gold); }
+#pruefen { display: grid; gap: .9rem; }
+#veraltet, #tausch { display: grid; gap: .5rem; padding: 1rem; background: var(--flaeche); border-left: 4px solid var(--gold); }
 #backup, #abmelden { justify-self: start; }
 
 footer { padding: 1.5rem 1rem calc(1.5rem + env(safe-area-inset-bottom)); color: var(--leise); font-size: .8rem; text-align: center; }

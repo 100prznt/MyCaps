@@ -72,6 +72,7 @@ Zuerst mit 20 bis 30 Stück testen, darunter ein paar sehr ähnliche, bevor die 
 - Admin steht in `config.php`, Freunde in der Tabelle `nutzer`. In `api.php` sind Aktionen für Freunde gesperrt, solange sie nicht in `$fuerFreunde` stehen.
 - Kronkorken von Freunden haben `zu_pruefen = 1`, bis der Admin sie einbucht. Zum Ziel zählen nur eingebuchte, verglichen wird mit allen.
 - Das Feld `notiz` heißt in der Oberfläche „Brauerei“.
+- Beim Fotoaustausch ändern sich nur Foto (neuer Dateiname), Vektor und Modell, nie Zeitstempel, Autor, Brauerei oder Status.
 - Schemaänderungen immer in `sql/schema.sql` und `src/Migration.php`, damit das Deployment ohne Handarbeit läuft.
 - Modell in `public/js/modell.js`: DINOv2-small als `fp16`, Merkmale je Quadrant gemittelt (2×2-Raster).
   In einem Test mit künstlichen, paarweise fast gleichen Korken fand `q8` mit CLS-Token 4 von 8, `fp16` mit Raster 7 von 8.
