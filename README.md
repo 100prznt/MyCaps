@@ -43,6 +43,12 @@ Datenbanken älterer Versionen erweitert die App beim ersten Aufruf selbst.
 Unter *Tisch* zeigt die App, wie die eingebuchten Kronkorken auf einer runden Platte aussehen und wie viele darauf passen.
 Die Maße merkt sich das jeweilige Gerät. Die Vorschaubilder in `storage/vorschau/` erzeugt die App bei Bedarf selbst, sie dürfen jederzeit gelöscht werden.
 
+## Öffentliche Seite
+
+`/stand/` zeigt ohne Anmeldung den Fortschritt, die fünf fleißigsten Freunde und den Tisch mit den Vorgaben des Tischplaners.
+Es zählen nur eingebuchte Kronkorken. Einzelne Fotos und Brauereien bleiben geschützt, der Tisch entsteht aus einem kleinen Sammelbild.
+Wer keinen Zugang mehr hat, wird dort nicht genannt.
+
 ## Backup und Wiederherstellung
 
 *Ich → Backup herunterladen* liefert ein ZIP mit allen Fotos und `caps.sql`. Zum Wiederherstellen:

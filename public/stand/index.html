@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#1d3b36">
+  <meta name="description" content="Aus gesammelten Kronkorken wird ein Tisch. So weit ist die Sammlung.">
+  <title>Elias’ Caps – aktueller Stand</title>
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/app.css">
+  <script type="module" src="../js/stand.js"></script>
+</head>
+<body>
+  <main id="stand">
+    <img src="../icon.svg" alt="" width="72" height="72">
+    <h1>Elias’ Kronkorkensammlung</h1>
+    <p>Aus lauter verschiedenen Kronkorken entsteht ein Tisch, eingegossen in Epoxidharz. So weit ist die Sammlung:</p>
+
+    <p id="stand-meldung" role="status">Wird geladen …</p>
+
+    <section id="stand-zahlen" hidden>
+      <p><strong id="stand-anzahl"></strong> von <span id="stand-ziel"></span> Kronkorken</p>
+      <progress id="stand-balken" aria-label="Fortschritt der Sammlung"></progress>
+      <p id="stand-rest" class="hinweis"></p>
+    </section>
+
+    <section id="stand-tisch" hidden>
+      <h2>So könnte der Tisch aussehen</h2>
+      <canvas id="stand-flaeche" width="1400" height="1400" role="img" aria-label="Runder Tisch mit den gesammelten Kronkorken, nach Farben angeordnet"></canvas>
+      <p class="hinweis">Leere Kreise sind noch frei.</p>
+    </section>
+
+    <section id="stand-freunde" hidden>
+      <h2>Top-Freunde</h2>
+      <ol id="stand-liste"></ol>
+      <p class="hinweis">Gezählt werden übergebene Kronkorken, die es in der Sammlung noch nicht gab. Danke!</p>
+    </section>
+
+    <p><a href="../">Zur Anmeldung</a></p>
+  </main>
+</body>
+</html>

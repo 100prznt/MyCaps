@@ -1,5 +1,8 @@
 // Geometrie und Anordnung für den runden Tisch, ohne DOM. Alle Maße in Millimetern, Ursprung in der Tischmitte.
 
+/** Vorgaben des Tischplaners, müssen zum Formular in index.html passen (Test). Die Seite „stand/“ nutzt sie direkt. */
+export const VORGABEN = { tisch: 770, rand: 3, korken: 30, abstand: 0.3, muster: 'ringe', anordnung: 'regenbogen' };
+
 const WABE = Math.sqrt(3) / 2;
 const UNBUNT = 0.035; // OKLab-Buntheit, darunter gilt ein Korken als weiß, grau oder schwarz
 

@@ -1,5 +1,6 @@
 import { bilderLaden, korkenbilder } from './korkenbilder.js';
 import { anordnen, mindestdurchmesser, plaetze } from './tisch.js';
+import { tischZeichnen } from './tischbild.js';
 
 const SPEICHER = 'mycaps-tisch';
 const EXPORT_KANTE = 3000;
@@ -56,7 +57,7 @@ export class Tischplaner {
     if (!this.#masse) return null;
     const flaeche = document.createElement('canvas');
     flaeche.width = flaeche.height = EXPORT_KANTE;
-    this.#zeichnen(flaeche);
+    tischZeichnen(flaeche, this.#masse, this.#belegung);
     return new Promise((fertig) => flaeche.toBlob(fertig, 'image/jpeg', 0.92));
   }
 
@@ -77,7 +78,7 @@ export class Tischplaner {
     const korken = this.#caps.filter((cap) => korkenbilder.has(cap.foto)).map((cap) => ({ cap, ...korkenbilder.get(cap.foto) }));
     const belegt = anordnen(korken, alle, f.anordnung.value, this.#start);
     this.#belegung = [...belegt, ...alle.slice(belegt.length).map((platz) => ({ platz, korken: null }))];
-    this.#zeichnen(this.#flaeche);
+    tischZeichnen(this.#flaeche, this.#masse, this.#belegung);
     this.#infoZeigen(alle.length, korken, f.muster.value);
   }
 
@@ -90,37 +91,6 @@ export class Tischplaner {
     const ohneBild = korken.filter((k) => !k.bild).length;
     if (ohneBild) zeilen.push(`${ohneBild} Bilder ließen sich nicht laden und sind grau.`);
     this.#info.textContent = zeilen.join(' ');
-  }
-
-  #zeichnen(flaeche) {
-    const ctx = flaeche.getContext('2d');
-    const kante = flaeche.width;
-    const m = (kante * 0.98) / this.#masse.tisch;
-    const radius = (this.#masse.korken / 2) * m;
-    ctx.fillStyle = '#fff'; // JPEG kennt keine Transparenz
-    ctx.fillRect(0, 0, kante, kante);
-    ctx.imageSmoothingQuality = 'high';
-    kreis(ctx, kante / 2, kante / 2, (this.#masse.tisch / 2) * m);
-    ctx.fillStyle = '#3a2a1f';
-    ctx.fill();
-    for (const { platz, korken } of this.#belegung) {
-      const x = kante / 2 + platz.x * m;
-      const y = kante / 2 + platz.y * m;
-      kreis(ctx, x, y, radius);
-      if (!korken) {
-        ctx.strokeStyle = 'rgba(255,255,255,.28)';
-        ctx.lineWidth = Math.max(1, kante / 1000);
-        ctx.stroke();
-      } else if (!korken.bild) {
-        ctx.fillStyle = '#999';
-        ctx.fill();
-      } else {
-        ctx.save();
-        ctx.clip();
-        ctx.drawImage(korken.bild, x - radius, y - radius, 2 * radius, 2 * radius);
-        ctx.restore();
-      }
-    }
   }
 
   #antippen(e) {
@@ -158,9 +128,4 @@ export class Tischplaner {
       // Ohne Speicher funktioniert der Planer trotzdem.
     }
   }
-}
-
-function kreis(ctx, x, y, r) {
-  ctx.beginPath();
-  ctx.arc(x, y, r, 0, 2 * Math.PI);
 }
