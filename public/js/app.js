@@ -9,6 +9,7 @@ const aufnahme = new Aufnahme({ video: $('video'), flaeche: $('flaeche'), zoom: 
 
 let caps = [];
 let ziel = 500;
+let ich = { name: '', admin: false };
 let ansicht = 'pruefen';
 let pruefung = null; // { bild, vektor } des gerade geprüften Fotos
 let detailCap = null;
@@ -28,7 +29,11 @@ function element(tag, eigenschaften = {}, ...kinder) {
   return el;
 }
 
-const korkenbild = (cap) => element('img', { src: api.fotoUrl(cap), alt: '', loading: 'lazy' });
+const korkenbild = (cap) =>
+  element('img', { src: api.fotoUrl(cap), alt: '', loading: 'lazy', className: cap.zu_pruefen ? 'offen' : '' });
+const kachel = (cap) =>
+  element('li', {}, element('button', { onclick: () => detailOeffnen(cap) }, korkenbild(cap), element('span', { textContent: bezeichnung(cap) })));
+const darfAendern = (cap) => ich.admin || (cap.zu_pruefen && cap.erfasst_von === ich.name);
 const bezeichnung = (cap) => cap.notiz || `Nr. ${cap.id}`;
 
 async function sammlungLaden() {
@@ -37,19 +42,31 @@ async function sammlungLaden() {
 }
 
 function sammlungZeigen() {
-  $('anzahl').textContent = caps.length;
+  const eingebucht = caps.filter((cap) => !cap.zu_pruefen);
+  const offen = caps.filter((cap) => cap.zu_pruefen);
+  $('anzahl').textContent = eingebucht.length;
+  $('offen-anzahl').textContent = offen.length ? `+ ${offen.length} zu prüfen` : '';
   $('ziel').textContent = ziel;
   $('zaehler').max = ziel;
-  $('zaehler').value = Math.min(caps.length, ziel);
+  $('zaehler').value = Math.min(eingebucht.length, ziel);
   $('leer').hidden = caps.length > 0;
-  $('raster').replaceChildren(
-    ...caps.map((cap) =>
-      element('li', {}, element('button', { onclick: () => detailOeffnen(cap) }, korkenbild(cap), element('span', { textContent: bezeichnung(cap) }))),
-    ),
+  $('raster').replaceChildren(...eingebucht.map(kachel));
+  // Je Freund eine Gruppe, damit bei der Übergabe alles beisammen steht.
+  const namen = [...new Set(offen.map((cap) => cap.erfasst_von))].sort((a, b) => a.localeCompare(b, 'de'));
+  $('offen').replaceChildren(
+    ...namen.map((name) => {
+      const gruppe = offen.filter((cap) => cap.erfasst_von === name);
+      return element(
+        'section',
+        {},
+        element('h2', { textContent: `Zu prüfen von ${name === ich.name ? 'dir' : name} (${gruppe.length})` }),
+        element('ul', { className: 'raster' }, ...gruppe.map(kachel)),
+      );
+    }),
   );
 
   const veraltet = caps.filter((cap) => cap.modell !== MODELL_KENNUNG).length;
-  $('veraltet').hidden = veraltet === 0;
+  $('veraltet').hidden = veraltet === 0 || !ich.admin;
   if (!rechnetNeu) {
     $('veraltet-text').textContent = `${veraltet} Kronkorken wurden mit einem anderen Modell erfasst und fehlen deshalb in der Dublettensuche.`;
   }
@@ -65,7 +82,12 @@ function ansichtWechseln(name) {
   $('sammlung').hidden = name !== 'sammlung';
   melden('');
   kameraAbgleichen();
-  if (name === 'sammlung') sammlungLaden().catch((f) => melden(f.message, true));
+  if (name === 'sammlung') {
+    sammlungLaden().catch((f) => melden(f.message, true));
+    if (ich.admin) freundeLaden().catch((f) => melden(f.message, true));
+  } else {
+    $('zugang').hidden = true;
+  }
 }
 
 // ---------- Aufnahme ----------
@@ -171,11 +193,27 @@ function trefferZeigen(treffer) {
         'li',
         {},
         korkenbild(cap),
-        element('span', {}, bezeichnung(cap), element('br'), element('small', { className: 'hinweis', textContent: `Ähnlichkeit ${(wert * 100).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %` })),
-        element('button', { textContent: 'Habe ich', onclick: () => pruefungBeenden(`Schon vorhanden: ${bezeichnung(cap)}`) }),
+        element('span', {}, bezeichnung(cap), element('br'), element('small', { className: 'hinweis', textContent: `${cap.zu_pruefen ? `Zu prüfen, von ${cap.erfasst_von} · ` : ''}Ähnlichkeit ${(wert * 100).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %` })),
+        ich.admin && cap.zu_pruefen
+          ? element('button', { textContent: 'Einbuchen', onclick: (e) => trefferEinbuchen(cap, e.target) })
+          : element('button', { textContent: ich.admin ? 'Habe ich' : 'Gibt es schon', onclick: () => pruefungBeenden(`Schon vorhanden: ${bezeichnung(cap)}`) }),
       ),
     ),
   );
+}
+
+/** Übergebener Kronkorken wurde gescannt und in der Liste erkannt. */
+async function trefferEinbuchen(cap, knopf) {
+  knopf.disabled = true;
+  try {
+    await api.einbuchen(cap.id);
+  } catch (fehler) {
+    knopf.disabled = false;
+    return melden(fehler.message, true);
+  }
+  caps = caps.map((c) => (c.id === cap.id ? { ...c, zu_pruefen: false } : c));
+  sammlungZeigen();
+  pruefungBeenden(`Eingebucht: ${bezeichnung(cap)}`);
 }
 
 function pruefungBeenden(text = '') {
@@ -207,7 +245,7 @@ $('speichern-form').addEventListener('submit', async (e) => {
   // Lokal ergänzen statt neu laden. Ein paralleles Neuladen kann den Eintrag schon enthalten.
   caps = [neu, ...caps.filter((cap) => cap.id !== neu.id)];
   sammlungZeigen();
-  pruefungBeenden('Gespeichert.');
+  pruefungBeenden(ich.admin ? 'Gespeichert.' : 'Gespeichert und zu prüfen. Regulär zählt der Kronkorken, sobald er übergeben und eingebucht ist.');
 });
 
 // ---------- Sammlung ----------
@@ -216,7 +254,12 @@ function detailOeffnen(cap) {
   detailCap = cap;
   $('detail-titel').textContent = `Nr. ${cap.id}`;
   $('detail-foto').src = api.fotoUrl(cap);
-  $('detail-datum').textContent = `Erfasst am ${new Date(cap.erstellt_am.replace(' ', 'T')).toLocaleDateString('de-DE')}`;
+  const datum = new Date(cap.erstellt_am.replace(' ', 'T')).toLocaleDateString('de-DE');
+  $('detail-datum').textContent =
+    `Erfasst am ${datum}${cap.erfasst_von ? ` von ${cap.erfasst_von}` : ''}${cap.zu_pruefen ? ', zu prüfen' : ''}`;
+  $('detail-einbuchen').hidden = !(ich.admin && cap.zu_pruefen);
+  $('detail-speichern').hidden = $('detail-loeschen').hidden = !darfAendern(cap);
+  $('detail-form').elements.notiz.readOnly = !darfAendern(cap);
   $('detail-form').elements.notiz.value = cap.notiz;
   $('detail-fehler').textContent = '';
   $('detail').showModal();
@@ -233,8 +276,10 @@ async function detailAktion(aktion) {
   }
 }
 
+$('detail-einbuchen').addEventListener('click', () => detailAktion(() => api.einbuchen(detailCap.id)));
 $('detail-form').addEventListener('submit', (e) => {
   e.preventDefault();
+  if (!darfAendern(detailCap)) return;
   detailAktion(() => api.notizAendern(detailCap.id, e.target.elements.notiz.value));
 });
 $('detail-loeschen').addEventListener('click', () => {
@@ -264,6 +309,73 @@ $('neu-berechnen').addEventListener('click', async () => {
   }
 });
 
+// ---------- Freunde (nur Admin) ----------
+
+async function freundeLaden() {
+  const freunde = await api.freunde();
+  $('freunde-liste').replaceChildren(
+    ...freunde.map(({ name }) =>
+      element(
+        'li',
+        {},
+        element('span', { textContent: name }),
+        element('button', {
+          textContent: 'Neues Passwort',
+          onclick: () => {
+            if (confirm(`Neues Passwort für ${name}? Das alte gilt dann nicht mehr.`)) zugangAktion(name, () => api.freundPasswort(name));
+          },
+        }),
+        element('button', {
+          textContent: 'Entfernen',
+          className: 'gefahr',
+          onclick: () => {
+            if (confirm(`Zugang von ${name} entfernen? Die erfassten Kronkorken bleiben erhalten.`)) zugangAktion(name, () => api.freundLoeschen(name));
+          },
+        }),
+      ),
+    ),
+  );
+}
+
+/** Führt eine Aktion aus und zeigt das Passwort, falls sie eines liefert. */
+async function zugangAktion(name, aktion) {
+  $('zugang').hidden = true;
+  try {
+    const passwort = await aktion();
+    if (typeof passwort === 'string') {
+      $('zugang-text').textContent = `MyCaps: ${new URL('.', document.baseURI)}\nBenutzername: ${name}\nPasswort: ${passwort}`;
+      $('zugang-teilen').textContent = navigator.share ? 'Teilen' : 'Kopieren';
+      $('zugang').hidden = false;
+    }
+    melden('');
+    await freundeLaden();
+    return true;
+  } catch (fehler) {
+    melden(fehler.message, true);
+    window.scrollTo(0, 0);
+    return false;
+  }
+}
+
+$('freund-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const name = e.target.elements.name.value.trim();
+  if (await zugangAktion(name, () => api.freundAnlegen(name))) e.target.reset();
+});
+
+$('zugang-teilen').addEventListener('click', async () => {
+  const text = $('zugang-text').textContent;
+  try {
+    if (navigator.share) await navigator.share({ text });
+    else {
+      await navigator.clipboard.writeText(text);
+      $('zugang-teilen').textContent = 'Kopiert';
+    }
+  } catch (fehler) {
+    if (fehler.name !== 'AbortError') melden('Teilen nicht möglich. Bitte den Text von Hand kopieren.', true);
+  }
+});
+
 $('backup').addEventListener('click', async () => {
   try {
     // Vorher prüfen, sonst würde bei abgelaufener Sitzung die Fehlermeldung die Seite ersetzen.
@@ -284,8 +396,14 @@ function anmeldungZeigen() {
   aufnahme.kameraStoppen();
 }
 
-async function appStarten() {
+async function appStarten(zustand) {
+  ich = { name: zustand.name, admin: zustand.admin };
+  ziel = zustand.ziel;
+  $('freunde').hidden = $('backup-bereich').hidden = !ich.admin;
+  $('speichern').textContent = ich.admin ? 'Neu, in die Sammlung' : 'Neu, zum Prüfen eintragen';
+  $('abmelden').textContent = `${ich.name} abmelden`;
   await sammlungLaden();
+  if (ich.admin && ansicht === 'sammlung') freundeLaden().catch((f) => melden(f.message, true));
   $('login').hidden = true;
   $('app').hidden = false;
   kameraAbgleichen();
@@ -300,7 +418,7 @@ $('login-form').addEventListener('submit', async (e) => {
   try {
     await api.anmelden(user.value, passwort.value);
     e.target.reset();
-    await appStarten();
+    await appStarten(await api.status());
   } catch (fehler) {
     $('login-fehler').textContent = fehler.message;
   }
@@ -328,8 +446,7 @@ for (const knopf of document.querySelectorAll('nav button')) {
 
 try {
   const zustand = await api.status();
-  ziel = zustand.ziel;
-  if (zustand.angemeldet) await appStarten();
+  if (zustand.angemeldet) await appStarten(zustand);
   else anmeldungZeigen();
 } catch (fehler) {
   anmeldungZeigen();

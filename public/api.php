@@ -4,6 +4,8 @@ declare(strict_types=1);
 use MyCaps\ApiException;
 use MyCaps\Auth;
 use MyCaps\CapStore;
+use MyCaps\Freunde;
+use MyCaps\Migration;
 
 ini_set('display_errors', '0');
 
@@ -11,6 +13,9 @@ $basis = dirname(__DIR__);
 require $basis . '/src/ApiException.php';
 require $basis . '/src/Auth.php';
 require $basis . '/src/CapStore.php';
+require $basis . '/src/Freunde.php';
+require $basis . '/src/Migration.php';
+require $basis . '/src/Nutzer.php';
 require $basis . '/src/ZipStrom.php';
 
 function antwort(array $daten, int $status = 200, array $header = []): void
@@ -44,9 +49,12 @@ try {
         PDO::ATTR_EMULATE_PREPARES   => false,
     ]);
 
+    Migration::ausfuehren($db);
+
     session_cache_limiter(''); // Cache-Header setzt diese Datei selbst
     Auth::startSession($basis . '/storage/sessions');
     $auth = new Auth($db, $config['login']);
+    $freunde = new Freunde($db, $config['login']['user']);
     $caps = new CapStore($db, $basis . '/storage/fotos');
 
     $methode = $_SERVER['REQUEST_METHOD'];
@@ -59,13 +67,25 @@ try {
     }
 
     $oeffentlich = ['GET status', 'POST anmelden'];
-    if (!in_array($aktion, $oeffentlich, true) && !$auth->angemeldet()) {
+    $nutzer = $auth->nutzer();
+    if ($nutzer === null && !in_array($aktion, $oeffentlich, true)) {
         throw new ApiException(401, 'Bitte anmelden.');
+    }
+
+    // Alles, was hier nicht steht, ist nur für den Admin. Neue Aktionen sind damit zunächst gesperrt.
+    $fuerFreunde = ['POST abmelden', 'GET caps', 'GET foto', 'POST anlegen', 'POST notiz', 'POST loeschen'];
+    if ($nutzer !== null && !$nutzer->admin && !in_array($aktion, array_merge($oeffentlich, $fuerFreunde), true)) {
+        throw new ApiException(403, 'Dafür fehlt dir die Berechtigung.');
     }
 
     switch ($aktion) {
         case 'GET status':
-            antwort(['angemeldet' => $auth->angemeldet(), 'ziel' => (int) ($config['ziel'] ?? 500)]);
+            antwort([
+                'angemeldet' => $nutzer !== null,
+                'name'       => $nutzer !== null ? $nutzer->name : null,
+                'admin'      => $nutzer !== null && $nutzer->admin,
+                'ziel'       => (int) ($config['ziel'] ?? 500),
+            ]);
             break;
 
         case 'POST anmelden':
@@ -92,12 +112,34 @@ try {
             break;
 
         case 'POST anlegen':
-            $neu = $caps->anlegen($_FILES['foto'] ?? null, feld('vektor'), feld('modell'), feld('notiz'));
+            $neu = $caps->anlegen($nutzer, $_FILES['foto'] ?? null, feld('vektor'), feld('modell'), feld('notiz'));
             antwort(['cap' => $neu], 201);
             break;
 
         case 'POST notiz':
-            $caps->notizAendern($id, feld('notiz'));
+            $caps->notizAendern($nutzer, $id, feld('notiz'));
+            antwort(['ok' => true]);
+            break;
+
+        case 'POST einbuchen':
+            $caps->einbuchen($id);
+            antwort(['ok' => true]);
+            break;
+
+        case 'GET freunde':
+            antwort(['freunde' => $freunde->alle()]);
+            break;
+
+        case 'POST freund-anlegen':
+            antwort(['passwort' => $freunde->anlegen(feld('name'))], 201);
+            break;
+
+        case 'POST freund-passwort':
+            antwort(['passwort' => $freunde->neuesPasswort(feld('name'))]);
+            break;
+
+        case 'POST freund-loeschen':
+            $freunde->loeschen(feld('name'));
             antwort(['ok' => true]);
             break;
 
@@ -107,7 +149,7 @@ try {
             break;
 
         case 'POST loeschen':
-            $caps->loeschen($id);
+            $caps->loeschen($nutzer, $id);
             antwort(['ok' => true]);
             break;
 
