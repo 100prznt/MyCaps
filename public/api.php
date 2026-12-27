@@ -6,6 +6,7 @@ use MyCaps\Auth;
 use MyCaps\CapStore;
 use MyCaps\Freunde;
 use MyCaps\Migration;
+use MyCaps\Oeffentlich;
 
 ini_set('display_errors', '0');
 
@@ -16,6 +17,7 @@ require $basis . '/src/CapStore.php';
 require $basis . '/src/Freunde.php';
 require $basis . '/src/Migration.php';
 require $basis . '/src/Nutzer.php';
+require $basis . '/src/Oeffentlich.php';
 require $basis . '/src/ZipStrom.php';
 
 /** So viele Kronkorken passen auf den Tisch (Vorgaben im Tischplaner). Ein „ziel“ in älteren config.php wird ignoriert. */
@@ -54,14 +56,29 @@ try {
 
     Migration::ausfuehren($db);
 
+    $methode = $_SERVER['REQUEST_METHOD'];
+    $aktion = $methode . ' ' . (is_string($_GET['aktion'] ?? null) ? $_GET['aktion'] : '');
+    $caps = new CapStore($db, $basis . '/storage/fotos', $basis . '/storage/vorschau');
+
+    // Öffentliche Seite „stand/“: vor dem Sitzungsstart, damit Besucher weder Cookie noch Sitzungsdatei bekommen.
+    if ($aktion === 'GET stand' || $aktion === 'GET stand-bild') {
+        $oeffentlich = new Oeffentlich($db, $caps, $basis . '/storage/vorschau');
+        if ($aktion === 'GET stand') {
+            antwort($oeffentlich->stand(ZIEL), 200, ['Cache-Control: public, max-age=60']);
+            exit;
+        }
+        [$pfad, $version] = $oeffentlich->bild();
+        header('Content-Type: image/jpeg');
+        header('Content-Length: ' . filesize($pfad));
+        header('Cache-Control: ' . (($_GET['v'] ?? '') === $version ? 'public, max-age=31536000, immutable' : 'no-cache'));
+        readfile($pfad);
+        exit;
+    }
+
     session_cache_limiter(''); // Cache-Header setzt diese Datei selbst
     Auth::startSession($basis . '/storage/sessions');
     $auth = new Auth($db, $config['login']);
     $freunde = new Freunde($db, $config['login']['user']);
-    $caps = new CapStore($db, $basis . '/storage/fotos', $basis . '/storage/vorschau');
-
-    $methode = $_SERVER['REQUEST_METHOD'];
-    $aktion = $methode . ' ' . (is_string($_GET['aktion'] ?? null) ? $_GET['aktion'] : '');
     $id = (int) ($_GET['id'] ?? 0);
 
     // Eigener Header erzwingt bei fremden Seiten einen CORS-Preflight, der hier nie erlaubt wird.
