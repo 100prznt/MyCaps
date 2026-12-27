@@ -28,6 +28,14 @@ Die Bilderkennung (DINOv2 über Transformers.js) läuft komplett im Browser, der
 
 Das Deployment rührt `config/config.php`, `storage/fotos/` und `storage/sessions/` nicht an.
 
+## Freunde
+
+Unter *Sammlung → Freunde* legt der Admin (aus `config/config.php`) Zugänge an, das Passwort erzeugt die App.
+Freunde sehen die ganze Sammlung. Was sie neu erfassen, ist „zu prüfen“ und zählt erst nach dem Einbuchen durch den Admin zum Ziel.
+Eigene Einträge können sie bis dahin ändern oder löschen.
+
+Datenbanken älterer Versionen erweitert die App beim ersten Aufruf selbst.
+
 ## Backup und Wiederherstellung
 
 *Sammlung → Backup herunterladen* liefert ein ZIP mit allen Fotos und `caps.sql`. Zum Wiederherstellen:
@@ -35,7 +43,7 @@ Das Deployment rührt `config/config.php`, `storage/fotos/` und `storage/session
 1. `caps.sql` importieren, z. B. mit phpMyAdmin. Die Tabelle `caps` muss dabei leer sein oder fehlen.
 2. Den Inhalt von `fotos/` nach `storage/fotos/` auf den Server laden.
 
-Nicht enthalten sind `config/config.php` und die Tabelle `login_versuche`. Auf einem neuen Server zusätzlich `sql/schema.sql` importieren.
+Nicht enthalten sind `config/config.php` und die Tabellen `login_versuche` und `nutzer`. Freunde brauchen nach einem Umzug also neue Zugänge. Auf einem neuen Server zusätzlich `sql/schema.sql` importieren.
 
 ## Entwicklung
 

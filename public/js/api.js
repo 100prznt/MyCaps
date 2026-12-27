@@ -37,6 +37,11 @@ export const anmelden = (user, passwort) => anfrage('anmelden', { daten: { user,
 export const abmelden = () => anfrage('abmelden', { daten: {} });
 export const notizAendern = (id, notiz) => anfrage('notiz', { id, daten: { notiz } });
 export const loeschen = (id) => anfrage('loeschen', { id, daten: {} });
+export const einbuchen = (id) => anfrage('einbuchen', { id, daten: {} });
+export const freunde = async () => (await anfrage('freunde')).freunde;
+export const freundAnlegen = async (name) => (await anfrage('freund-anlegen', { daten: { name } })).passwort;
+export const freundPasswort = async (name) => (await anfrage('freund-passwort', { daten: { name } })).passwort;
+export const freundLoeschen = (name) => anfrage('freund-loeschen', { daten: { name } });
 export const fotoUrl = (cap) => `api.php?aktion=foto&id=${cap.id}&v=${cap.foto}`;
 
 export const backupUrl = 'api.php?aktion=backup';

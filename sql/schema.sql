@@ -1,3 +1,4 @@
+-- Fuer Neuinstallationen; bestehende Datenbanken aktualisiert src/Migration.php.
 -- Einmalig in die MySQL-/MariaDB-Datenbank importieren (z. B. per phpMyAdmin).
 
 CREATE TABLE IF NOT EXISTS caps (
@@ -6,7 +7,16 @@ CREATE TABLE IF NOT EXISTS caps (
     notiz        VARCHAR(500) NOT NULL DEFAULT '',
     modell       VARCHAR(190) NOT NULL COMMENT 'Modellname, Version und Vorverarbeitung',
     vektor       BLOB         NOT NULL COMMENT 'Float32, Little Endian, auf Laenge 1 normiert',
-    erstellt_am  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP
+    erstellt_am  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    zu_pruefen   TINYINT(1)   NOT NULL DEFAULT 0 COMMENT '1 = von einem Freund erfasst, noch nicht eingebucht',
+    erfasst_von  VARCHAR(50)  NOT NULL DEFAULT '' COMMENT 'Name des Freundes, leer = Admin'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Zugaenge der Freunde. Der Admin steht in config/config.php.
+CREATE TABLE IF NOT EXISTS nutzer (
+    name          VARCHAR(50)  NOT NULL PRIMARY KEY,
+    password_hash VARCHAR(255) NOT NULL,
+    erstellt_am   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS login_versuche (

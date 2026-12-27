@@ -8,6 +8,7 @@ use PDO;
 /** Kronkorken in der Datenbank, Fotos als Dateien außerhalb des Webroots. */
 final class CapStore
 {
+    private const SPALTEN = 'id, foto, notiz, modell, vektor, erstellt_am, zu_pruefen, erfasst_von';
     private const MAX_FOTO_BYTES = 5 * 1024 * 1024;
     private const MAX_KANTE = 4096;
     private const MAX_DIMENSIONEN = 2048;
@@ -25,7 +26,7 @@ final class CapStore
     public function stand(): string
     {
         $zeile = $this->db->query(
-            "SELECT COUNT(*) AS n, COALESCE(SUM(CRC32(CONCAT_WS('|', id, foto, modell, notiz))), 0) AS s FROM caps"
+            "SELECT COUNT(*) AS n, COALESCE(SUM(CRC32(CONCAT_WS('|', id, foto, modell, zu_pruefen, erfasst_von, notiz))), 0) AS s FROM caps"
         )->fetch();
         return hash('sha256', $zeile['n'] . '|' . $zeile['s']);
     }
@@ -33,7 +34,7 @@ final class CapStore
     public function alle(): array
     {
         $zeilen = $this->db->query(
-            'SELECT id, foto, notiz, modell, vektor, erstellt_am FROM caps ORDER BY id DESC'
+            'SELECT ' . self::SPALTEN . ' FROM caps ORDER BY id DESC'
         )->fetchAll();
 
         return array_map([$this, 'ausgabe'], $zeilen);
@@ -48,10 +49,13 @@ final class CapStore
             'modell'      => $z['modell'],
             'vektor'      => base64_encode($z['vektor']),
             'erstellt_am' => $z['erstellt_am'],
+            'zu_pruefen'  => (bool) $z['zu_pruefen'],
+            'erfasst_von' => $z['erfasst_von'],
         ];
     }
 
-    public function anlegen(?array $upload, string $vektor, string $modell, string $notiz): array
+    /** Von Freunden erfasste Kronkorken sind erst einmal „zu prüfen“. */
+    public function anlegen(Nutzer $nutzer, ?array $upload, string $vektor, string $modell, string $notiz): array
     {
         $vektorBytes = $this->pruefeVektor($vektor);
         $this->pruefeModell($modell);
@@ -69,21 +73,29 @@ final class CapStore
         }
 
         try {
-            $this->db->prepare('INSERT INTO caps (foto, notiz, modell, vektor) VALUES (?, ?, ?, ?)')
-                ->execute([$name, $notiz, $modell, $vektorBytes]);
+            $this->db->prepare(
+                'INSERT INTO caps (foto, notiz, modell, vektor, zu_pruefen, erfasst_von) VALUES (?, ?, ?, ?, ?, ?)'
+            )->execute([$name, $notiz, $modell, $vektorBytes, $nutzer->admin ? 0 : 1, $nutzer->kuerzel()]);
         } catch (\Throwable $e) {
             unlink($ziel);
             throw $e;
         }
 
-        $stmt = $this->db->prepare('SELECT id, foto, notiz, modell, vektor, erstellt_am FROM caps WHERE id = ?');
+        $stmt = $this->db->prepare('SELECT ' . self::SPALTEN . ' FROM caps WHERE id = ?');
         $stmt->execute([(int) $this->db->lastInsertId()]);
         return $this->ausgabe($stmt->fetch());
     }
 
-    public function notizAendern(int $id, string $notiz): void
+    /** Der Kronkorken wurde übergeben und zählt ab jetzt regulär zur Sammlung. */
+    public function einbuchen(int $id): void
     {
         $this->zeile($id);
+        $this->db->prepare('UPDATE caps SET zu_pruefen = 0 WHERE id = ?')->execute([$id]);
+    }
+
+    public function notizAendern(Nutzer $nutzer, int $id, string $notiz): void
+    {
+        $this->aenderbareZeile($nutzer, $id);
         $this->db->prepare('UPDATE caps SET notiz = ? WHERE id = ?')
             ->execute([$this->pruefeNotiz($notiz), $id]);
     }
@@ -96,9 +108,9 @@ final class CapStore
             ->execute([$this->pruefeVektor($vektor), $modell, $id]);
     }
 
-    public function loeschen(int $id): void
+    public function loeschen(Nutzer $nutzer, int $id): void
     {
-        $foto = $this->zeile($id)['foto'];
+        $foto = $this->aenderbareZeile($nutzer, $id)['foto'];
         $this->db->prepare('DELETE FROM caps WHERE id = ?')->execute([$id]);
         $pfad = $this->fotoOrdner . '/' . $foto;
         if (is_file($pfad)) {
@@ -116,15 +128,17 @@ final class CapStore
 
         $zip = new ZipStrom();
         $fehlend = [];
-        $zeilen = $this->db->query('SELECT id, foto, notiz, modell, vektor, erstellt_am FROM caps ORDER BY id');
+        $zeilen = $this->db->query('SELECT ' . self::SPALTEN . ' FROM caps ORDER BY id');
         foreach ($zeilen as $z) {
-            $sql .= 'INSERT INTO caps (id, foto, notiz, modell, vektor, erstellt_am) VALUES (' . implode(', ', [
+            $sql .= 'INSERT INTO caps (' . self::SPALTEN . ') VALUES (' . implode(', ', [
                 (int) $z['id'],
                 $this->db->quote($z['foto']),
                 $this->db->quote($z['notiz']),
                 $this->db->quote($z['modell']),
                 "X'" . bin2hex($z['vektor']) . "'",
                 $this->db->quote($z['erstellt_am']),
+                (int) $z['zu_pruefen'],
+                $this->db->quote($z['erfasst_von']),
             ]) . ");\n";
 
             $pfad = $this->fotoOrdner . '/' . $z['foto'];
@@ -150,9 +164,19 @@ final class CapStore
         return $pfad;
     }
 
+    /** Freunde dürfen nur eigene Einträge ändern, und nur bis zum Einbuchen. */
+    private function aenderbareZeile(Nutzer $nutzer, int $id): array
+    {
+        $zeile = $this->zeile($id);
+        if (!$nutzer->admin && !($zeile['zu_pruefen'] && $zeile['erfasst_von'] === $nutzer->name)) {
+            throw new ApiException(403, 'Du kannst nur eigene Kronkorken ändern, die noch nicht eingebucht sind.');
+        }
+        return $zeile;
+    }
+
     private function zeile(int $id): array
     {
-        $stmt = $this->db->prepare('SELECT id, foto FROM caps WHERE id = ?');
+        $stmt = $this->db->prepare('SELECT id, foto, zu_pruefen, erfasst_von FROM caps WHERE id = ?');
         $stmt->execute([$id]);
         $zeile = $stmt->fetch();
         if ($zeile === false) {

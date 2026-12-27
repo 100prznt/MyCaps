@@ -24,7 +24,7 @@
 
   <div id="app" hidden>
     <header>
-      <p><strong id="anzahl">0</strong> von <span id="ziel">500</span></p>
+      <p><strong id="anzahl">0</strong> von <span id="ziel">500</span> <small id="offen-anzahl"></small></p>
       <progress id="zaehler" value="0" max="500" aria-label="Fortschritt der Sammlung"></progress>
       <nav>
         <button data-ansicht="pruefen" aria-current="page">Prüfen</button>
@@ -74,8 +74,23 @@
         <button id="neu-berechnen">Neu berechnen</button>
       </div>
       <p id="leer" hidden>Noch keine Kronkorken erfasst. Unter „Prüfen“ nimmst du den ersten auf.</p>
-      <ul id="raster"></ul>
-      <section>
+      <div id="offen"></div>
+      <ul id="raster" class="raster"></ul>
+      <section id="freunde" hidden>
+        <h2>Freunde</h2>
+        <p class="hinweis">Freunde vergleichen mit der ganzen Sammlung. Was sie neu erfassen, bleibt „zu prüfen“, bis du es einbuchst.</p>
+        <ul id="freunde-liste"></ul>
+        <form id="freund-form">
+          <label>Name <input name="name" maxlength="50" autocomplete="off" required></label>
+          <button>Zugang anlegen</button>
+        </form>
+        <div id="zugang" role="status" hidden>
+          <p id="zugang-text"></p>
+          <p class="hinweis">Das Passwort wird nur jetzt angezeigt.</p>
+          <button id="zugang-teilen">Teilen</button>
+        </div>
+      </section>
+      <section id="backup-bereich" hidden>
         <p class="hinweis">Das Backup enthält alle Fotos und die Datenbank als ZIP.</p>
         <button id="backup">Backup herunterladen</button>
       </section>
@@ -90,7 +105,8 @@
       <p id="detail-datum" class="hinweis"></p>
       <label>Notiz <input name="notiz" maxlength="500"></label>
       <p class="fehler" id="detail-fehler" role="alert"></p>
-      <button class="haupt">Notiz speichern</button>
+      <button type="button" id="detail-einbuchen" class="haupt">Einbuchen</button>
+      <button id="detail-speichern">Notiz speichern</button>
       <div class="reihe">
         <button type="button" id="detail-schliessen">Schließen</button>
         <button type="button" id="detail-loeschen" class="gefahr">Löschen</button>

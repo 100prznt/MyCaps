@@ -42,11 +42,20 @@ final class Auth
         session_start();
     }
 
-    public function angemeldet(): bool
+    /** Der angemeldete Nutzer oder null. */
+    public function nutzer(): ?Nutzer
     {
-        // Ein geändertes Passwort macht bestehende Sitzungen ungültig.
-        return isset($_SESSION['login'])
-            && hash_equals($this->kennung(), (string) $_SESSION['login']);
+        if (!isset($_SESSION['login'])) {
+            return null;
+        }
+        // Ohne Namen gehört die Sitzung dem Admin.
+        $freund = $_SESSION['freund'] ?? null;
+        $konto = $freund === null ? $this->adminKonto() : $this->freundKonto((string) $freund);
+        // Ein geändertes Passwort oder gelöschter Zugang macht bestehende Sitzungen ungültig.
+        if ($konto === null || !hash_equals(self::kennung($konto), (string) $_SESSION['login'])) {
+            return null;
+        }
+        return new Nutzer($konto['user'], $freund === null);
     }
 
     public function anmelden(string $user, string $passwort, string $ip): void
@@ -63,17 +72,21 @@ final class Auth
             throw new ApiException(429, 'Zu viele Fehlversuche. Bitte in einer Viertelstunde erneut probieren.');
         }
 
-        // Beide Prüfungen immer ausführen, damit die Antwortzeit den Benutzernamen nicht verrät.
-        $passwortOk = password_verify($passwort, $this->login['password_hash']);
-        $userOk = hash_equals($this->login['user'], $user);
-        if (!$passwortOk || !$userOk) {
+        $istAdmin = hash_equals($this->login['user'], $user);
+        $konto = $istAdmin ? $this->adminKonto() : $this->freundKonto(trim($user));
+        // Auch bei unbekanntem Namen einen Hash prüfen, damit die Antwortzeit ihn nicht verrät.
+        $passwortOk = password_verify($passwort, $konto['password_hash'] ?? $this->login['password_hash']);
+        if ($konto === null || !$passwortOk) {
             $this->db->prepare('INSERT INTO login_versuche (ip_hash) VALUES (?)')->execute([$ipHash]);
             throw new ApiException(401, 'Benutzername oder Passwort ist falsch.');
         }
 
-        $this->db->prepare('DELETE FROM login_versuche WHERE ip_hash = ?')->execute([$ipHash]);
+        // Fehlversuche bleiben stehen, sonst könnte ein Freund die Sperre mit dem eigenen Login zurücksetzen.
         session_regenerate_id(true);
-        $_SESSION['login'] = $this->kennung();
+        $_SESSION = ['login' => self::kennung($konto)];
+        if (!$istAdmin) {
+            $_SESSION['freund'] = $konto['user'];
+        }
     }
 
     public function abmelden(): void
@@ -82,9 +95,21 @@ final class Auth
         session_destroy();
     }
 
-    private function kennung(): string
+    private function adminKonto(): array
     {
-        return hash('sha256', $this->login['user'] . '|' . $this->login['password_hash']);
+        return ['user' => $this->login['user'], 'password_hash' => $this->login['password_hash']];
+    }
+
+    private function freundKonto(string $name): ?array
+    {
+        $stmt = $this->db->prepare('SELECT name AS user, password_hash FROM nutzer WHERE name = ?');
+        $stmt->execute([$name]);
+        return $stmt->fetch() ?: null;
+    }
+
+    private static function kennung(array $konto): string
+    {
+        return hash('sha256', $konto['user'] . '|' . $konto['password_hash']);
     }
 
     private static function istHttps(): bool
