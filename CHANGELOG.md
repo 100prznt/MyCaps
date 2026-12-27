@@ -4,6 +4,10 @@ Die Version steht auch in der Fußzeile der App und in `package.json`.
 Die App zeigt diese Datei an, deshalb Überschriften und Punkte in genau dieser Form schreiben.
 Aufbau: Hauptversion.Neue Funktionen.Kleine Änderungen und Korrekturen
 
+## 1.9.3 – 2026-12-27
+
+- Persönlicherer Text am Seitenende
+
 ## 1.9.2 – 2026-12-27
 
 - Sortierung nach Brauerei: „Uni“ steht ganz unten, noch nach „Unbekannt“
