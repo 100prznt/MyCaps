@@ -349,7 +349,9 @@ async function zugangAktion(name, aktion) {
   try {
     const passwort = await aktion();
     if (typeof passwort === 'string') {
-      $('zugang-text').textContent = `MyCaps: ${new URL('.', document.baseURI)}\nBenutzername: ${name}\nPasswort: ${passwort}`;
+      $('zugang-text').textContent =
+        'Wenn du mich beim Sammeln von Kronkorken unterstützen willst, melde dich hier an:\n' +
+        `${new URL('.', document.baseURI)}\n\nBenutzername: ${name}\nPasswort: ${passwort}`;
       $('zugang-kopieren').textContent = 'Zugangsdaten kopieren';
       $('zugang').hidden = false;
     }
