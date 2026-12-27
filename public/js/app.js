@@ -124,11 +124,11 @@ async function farbenNachladen() {
 }
 
 try {
-  $('sortierung').value = localStorage.getItem(SORTIERUNG) ?? 'neu';
+  $('sortierung').value = localStorage.getItem(SORTIERUNG) ?? 'farbe';
 } catch {
   // Gesperrter Speicher: Vorgabe behalten.
 }
-if (!$('sortierung').value) $('sortierung').value = 'neu';
+if (!$('sortierung').value) $('sortierung').value = 'farbe';
 
 $('sortierung').addEventListener('change', () => {
   try {
