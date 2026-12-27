@@ -140,6 +140,7 @@ h2 { margin: 0; font-size: 1.15rem; }
 #pruefen { display: grid; gap: .9rem; }
 .trefferliste .knoepfe { display: grid; gap: .4rem; }
 #veraltet, #tausch { display: grid; gap: .5rem; padding: 1rem; background: var(--flaeche); border-left: 4px solid var(--gold); }
+#sortierung-zeile { grid-template-columns: auto 1fr; gap: .75rem; align-items: center; max-width: 26rem; }
 #backup, #abmelden { justify-self: start; }
 
 footer { padding: 1.5rem 1rem calc(1.5rem + env(safe-area-inset-bottom)); color: var(--leise); font-size: .8rem; text-align: center; }

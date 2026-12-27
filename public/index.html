@@ -92,6 +92,15 @@
         <h2 id="vorschlaege-titel"></h2>
         <ul id="vorschlaege-liste" class="trefferliste"></ul>
       </section>
+      <label id="sortierung-zeile" hidden>Sortieren nach
+        <select id="sortierung">
+          <option value="neu">Zeit, neueste zuerst</option>
+          <option value="alt">Zeit, älteste zuerst</option>
+          <option value="brauerei">Brauerei</option>
+          <option value="farbe">Farbe</option>
+        </select>
+      </label>
+      <p id="sortierung-info" class="hinweis" role="status" hidden></p>
       <div id="offen"></div>
       <ul id="raster" class="raster"></ul>
     </main>
@@ -175,7 +184,7 @@
     </main>
   </div>
 
-  <footer>Für die Entwicklung dieser App mussten zahlreiche Biere verkostet werden, selbstverständlich nur der Kronkorken wegen. Einzig nüchterner Beteiligter war die KI.<br>Etwaige Fehler bitten wir daher zu verzeihen. Prost! 🍻<button id="version">Version 1.8.1</button></footer>
+  <footer>Für die Entwicklung dieser App mussten zahlreiche Biere verkostet werden, selbstverständlich nur der Kronkorken wegen. Einzig nüchterner Beteiligter war die KI.<br>Etwaige Fehler bitten wir daher zu verzeihen. Prost! 🍻<button id="version">Version 1.9.0</button></footer>
 
   <dialog id="neuerungen" aria-labelledby="neuerungen-titel">
     <h2 id="neuerungen-titel">Neuerungen</h2>
@@ -184,6 +193,10 @@
   </dialog>
 
   <dialog id="detail">
+    <!-- Schickt das Foto direkt vom Browser an Google, damit es nicht öffentlich abrufbar sein muss. -->
+    <form id="lens-form" action="https://lens.google.com/v3/upload" method="post" enctype="multipart/form-data" target="_blank" rel="noopener" hidden>
+      <input type="file" name="encoded_image" accept="image/jpeg">
+    </form>
     <form id="detail-form">
       <h2 id="detail-titel"></h2>
       <img id="detail-foto" alt="">
@@ -200,6 +213,7 @@
       <button id="detail-speichern">Speichern</button>
       <button type="button" id="detail-korrigieren"></button>
       <button type="button" id="detail-zurueckziehen">Vorschlag zurückziehen</button>
+      <button id="detail-lens" form="lens-form">Mit Google Lens suchen</button>
       <button type="button" id="detail-tauschen">Foto austauschen</button>
       <div class="reihe">
         <button type="button" id="detail-schliessen">Schließen</button>
