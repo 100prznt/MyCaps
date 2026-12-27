@@ -4,6 +4,11 @@ Die Version steht auch in der Fußzeile der App und in `package.json`.
 Die App zeigt diese Datei an, deshalb Überschriften und Punkte in genau dieser Form schreiben.
 Aufbau: Hauptversion.Neue Funktionen.Kleine Änderungen und Korrekturen
 
+## 1.9.4 – 2026-12-27
+
+- Neue Vorgaben im Tischplaner: 77 cm, 3 mm Rand, 30 mm Korken, 0,3 mm Abstand, Ringe, innen hell und außen dunkel
+- Ziel der Sammlung ist jetzt 493 statt 500, so viele passen mit diesen Vorgaben auf den Tisch
+
 ## 1.9.3 – 2026-12-27
 
 - Persönlicherer Text am Seitenende

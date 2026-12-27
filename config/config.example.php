@@ -11,5 +11,4 @@ return [
         // Erzeugen mit: php bin/passwort-hash.php
         'password_hash' => '',
     ],
-    'ziel' => 500,
 ];
