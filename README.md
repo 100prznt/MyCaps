@@ -1,6 +1,6 @@
 # MyCaps
 
-Webapp zur Dublettenprüfung für eine Kronkorken-Sammlung: Foto machen, ähnlichste Treffer ansehen, „Habe ich“ oder „Neu“.
+Webapp zur Dublettenprüfung für eine Kronkorken-Sammlung: Foto machen, ähnlichste Treffer ansehen, „Das ist er“ oder „Neu“.
 Die Bilderkennung (DINOv2 über Transformers.js) läuft komplett im Browser, der Server speichert nur.
 
 ## Voraussetzungen
