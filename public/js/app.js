@@ -29,8 +29,14 @@ function element(tag, eigenschaften = {}, ...kinder) {
   return el;
 }
 
+/** Foto, bei Kronkorken von Freunden mit deren Namen als Badge. */
 const korkenbild = (cap) =>
-  element('img', { src: api.fotoUrl(cap), alt: '', loading: 'lazy', className: cap.zu_pruefen ? 'offen' : '' });
+  element(
+    'div',
+    { className: 'bild' },
+    element('img', { src: api.fotoUrl(cap), alt: '', loading: 'lazy', className: cap.zu_pruefen ? 'offen' : '' }),
+    ...(cap.erfasst_von ? [element('b', { className: 'badge', textContent: cap.erfasst_von, title: `Von ${cap.erfasst_von}` })] : []),
+  );
 const kachel = (cap) =>
   element('li', {}, element('button', { onclick: () => detailOeffnen(cap) }, korkenbild(cap), element('span', { textContent: bezeichnung(cap) })));
 const darfAendern = (cap) => ich.admin || (cap.zu_pruefen && cap.erfasst_von === ich.name);
@@ -193,7 +199,7 @@ function trefferZeigen(treffer) {
         'li',
         {},
         korkenbild(cap),
-        element('span', {}, bezeichnung(cap), element('br'), element('small', { className: 'hinweis', textContent: `${cap.zu_pruefen ? `Zu prüfen, von ${cap.erfasst_von} · ` : ''}Ähnlichkeit ${(wert * 100).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %` })),
+        element('span', {}, bezeichnung(cap), element('br'), element('small', { className: 'hinweis', textContent: `${cap.zu_pruefen ? 'Zu prüfen · ' : ''}Ähnlichkeit ${(wert * 100).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}\u00a0%` })),
         ich.admin && cap.zu_pruefen
           ? element('button', { textContent: 'Einbuchen', onclick: (e) => trefferEinbuchen(cap, e.target) })
           : element('button', { textContent: ich.admin ? 'Habe ich' : 'Gibt es schon', onclick: () => pruefungBeenden(`Schon vorhanden: ${bezeichnung(cap)}`) }),
