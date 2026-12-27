@@ -120,7 +120,7 @@ h2 { margin: 0; font-size: 1.15rem; }
 #veraltet { display: grid; gap: .5rem; padding: 1rem; background: var(--flaeche); border-left: 4px solid var(--gold); }
 #backup, #abmelden { justify-self: start; }
 
-footer { max-width: 34rem; margin: auto; padding: 1.5rem 1rem calc(1.5rem + env(safe-area-inset-bottom)); color: var(--leise); font-size: .8rem; text-align: center; text-wrap: balance; }
+footer { padding: 1.5rem 1rem calc(1.5rem + env(safe-area-inset-bottom)); color: var(--leise); font-size: .8rem; text-align: center; }
 
 dialog { width: min(26rem, calc(100vw - 2rem)); border: 0; border-radius: 1rem; background: var(--grund); color: var(--text); }
 dialog::backdrop { background: #000a; }
