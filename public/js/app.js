@@ -563,7 +563,9 @@ async function zugangAktion(name, aktion) {
         `${new URL('.', document.baseURI)}\n\nBenutzername: ${name}\nPasswort: ${passwort}\n\n` +
         'So geht’s: Nach dem Scannen werden dir ähnliche Kronkorken angezeigt. ' +
         'Ist deiner nicht dabei, gib ganz unten den Namen der Brauerei an und füge ihn hinzu. ' +
-        'Ist er schon in der Liste, kannst du den Scan verwerfen.';
+        'Ist er schon in der Liste, kannst du den Scan verwerfen.\n\n' +
+        'Neue Scans werden erst einmal als unbestätigt geführt („zu prüfen“). ' +
+        'Sobald du mir die Kronkorken übergeben hast, bestätige ich sie.';
       $('zugang-kopieren').textContent = 'Zugangsdaten kopieren';
       $('zugang').hidden = false;
     }
