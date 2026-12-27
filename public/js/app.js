@@ -257,6 +257,9 @@ function pruefungBeenden(text = '') {
 
 const alsJpeg = (bild) => new Promise((fertig) => bild.toBlob(fertig, 'image/jpeg', 0.92));
 
+$('unbekannt').addEventListener('click', () => {
+  $('speichern-form').elements.notiz.value = 'Unbekannt';
+});
 $('verwerfen').addEventListener('click', () => pruefungBeenden());
 
 $('speichern-form').addEventListener('submit', async (e) => {
