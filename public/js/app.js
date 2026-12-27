@@ -167,7 +167,7 @@ $('ausloesen').addEventListener('click', async () => {
   $('vorschau').src = bild.toDataURL('image/jpeg', 0.8);
   $('treffer').replaceChildren();
   $('speichern-form').reset();
-  $('speichern').disabled = $('tausch-speichern').disabled = true;
+  $('speichern').disabled = $('unbekannt').disabled = $('tausch-speichern').disabled = true;
   $('schritt-aufnahme').hidden = true;
   $('schritt-ergebnis').hidden = false;
   fortschritt('Bilderkennung wird vorbereitet …');
@@ -192,7 +192,7 @@ $('ausloesen').addEventListener('click', async () => {
     if (abbruch()) return;
     aktuell.vektor = drehungen[0];
     trefferZeigen(aehnlichste(drehungen, caps, MODELL_KENNUNG));
-    $('speichern').disabled = false;
+    $('speichern').disabled = $('unbekannt').disabled = false;
   } catch (fehler) {
     if (abbruch()) return;
     console.error(fehler);
@@ -257,20 +257,22 @@ function pruefungBeenden(text = '') {
 
 const alsJpeg = (bild) => new Promise((fertig) => bild.toBlob(fertig, 'image/jpeg', 0.92));
 
-$('unbekannt').addEventListener('click', () => {
-  $('speichern-form').elements.notiz.value = 'Unbekannt';
-});
+$('unbekannt').addEventListener('click', () => neuSpeichern('Unbekannt'));
 $('verwerfen').addEventListener('click', () => pruefungBeenden());
 
-$('speichern-form').addEventListener('submit', async (e) => {
+$('speichern-form').addEventListener('submit', (e) => {
   e.preventDefault();
+  neuSpeichern(e.target.elements.notiz.value);
+});
+
+async function neuSpeichern(brauerei) {
   if (!pruefung?.vektor || $('speichern').disabled) return;
   const { bild, vektor } = pruefung;
   let neu;
   const gesperrt = $('schritt-ergebnis').querySelectorAll('button');
   gesperrt.forEach((knopf) => { knopf.disabled = true; });
   try {
-    neu = await api.anlegen(await alsJpeg(bild), vektor, MODELL_KENNUNG, e.target.elements.notiz.value);
+    neu = await api.anlegen(await alsJpeg(bild), vektor, MODELL_KENNUNG, brauerei);
   } catch (fehler) {
     return melden(fehler.message, true);
   } finally {
@@ -280,7 +282,7 @@ $('speichern-form').addEventListener('submit', async (e) => {
   caps = [neu, ...caps.filter((cap) => cap.id !== neu.id)];
   sammlungZeigen();
   pruefungBeenden(ich.admin ? 'Gespeichert.' : 'Gespeichert und zu prüfen. Regulär zählt der Kronkorken, sobald er übergeben und eingebucht ist.');
-});
+}
 
 // ---------- Foto austauschen ----------
 
