@@ -36,6 +36,11 @@ Eigene Einträge können sie bis dahin ändern oder löschen.
 
 Datenbanken älterer Versionen erweitert die App beim ersten Aufruf selbst.
 
+## Tischplaner
+
+Unter *Tisch* zeigt die App, wie die eingebuchten Kronkorken auf einer runden Platte aussehen und wie viele darauf passen.
+Die Maße merkt sich das jeweilige Gerät. Die Vorschaubilder in `storage/vorschau/` erzeugt die App bei Bedarf selbst, sie dürfen jederzeit gelöscht werden.
+
 ## Backup und Wiederherstellung
 
 *Sammlung → Backup herunterladen* liefert ein ZIP mit allen Fotos und `caps.sql`. Zum Wiederherstellen:

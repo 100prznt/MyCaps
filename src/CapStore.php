@@ -11,15 +11,18 @@ final class CapStore
     private const SPALTEN = 'id, foto, notiz, modell, vektor, erstellt_am, zu_pruefen, erfasst_von';
     private const MAX_FOTO_BYTES = 5 * 1024 * 1024;
     private const MAX_KANTE = 4096;
+    private const VORSCHAU_KANTE = 200;
     private const MAX_DIMENSIONEN = 2048;
 
     private PDO $db;
     private string $fotoOrdner;
+    private string $vorschauOrdner;
 
-    public function __construct(PDO $db, string $fotoOrdner)
+    public function __construct(PDO $db, string $fotoOrdner, string $vorschauOrdner)
     {
         $this->db = $db;
         $this->fotoOrdner = $fotoOrdner;
+        $this->vorschauOrdner = $vorschauOrdner;
     }
 
     /** Ändert sich mit jeder Änderung an der Sammlung. */
@@ -112,9 +115,10 @@ final class CapStore
     {
         $foto = $this->aenderbareZeile($nutzer, $id)['foto'];
         $this->db->prepare('DELETE FROM caps WHERE id = ?')->execute([$id]);
-        $pfad = $this->fotoOrdner . '/' . $foto;
-        if (is_file($pfad)) {
-            unlink($pfad);
+        foreach ([$this->fotoOrdner, $this->vorschauOrdner] as $ordner) {
+            if (is_file($ordner . '/' . $foto)) {
+                unlink($ordner . '/' . $foto);
+            }
         }
     }
 
@@ -183,6 +187,41 @@ final class CapStore
             throw new ApiException(404, 'Kronkorken nicht gefunden.');
         }
         return $zeile;
+    }
+
+    /**
+     * Verkleinertes Foto für Übersicht und Tischplaner, beim ersten Abruf erzeugt.
+     * Klappt das nicht, etwa ohne GD, wird das Original geliefert.
+     */
+    public function vorschauPfad(int $id): string
+    {
+        $original = $this->fotoPfad($id);
+        $ziel = $this->vorschauOrdner . '/' . basename($original);
+        if (is_file($ziel)) {
+            return $ziel;
+        }
+        if (!function_exists('imagecreatefromjpeg')
+            || (!is_dir($this->vorschauOrdner) && !@mkdir($this->vorschauOrdner, 0755, true) && !is_dir($this->vorschauOrdner))) {
+            return $original;
+        }
+        $bild = @imagecreatefromjpeg($original);
+        if ($bild === false) {
+            return $original;
+        }
+        $klein = imagecreatetruecolor(self::VORSCHAU_KANTE, self::VORSCHAU_KANTE);
+        imagecopyresampled(
+            $klein, $bild, 0, 0, 0, 0,
+            self::VORSCHAU_KANTE, self::VORSCHAU_KANTE, imagesx($bild), imagesy($bild)
+        );
+        // Erst fertig schreiben, dann umbenennen: Parallele Abrufe sehen nie ein halbes Bild.
+        $tmp = $ziel . '.' . bin2hex(random_bytes(4));
+        if (@imagejpeg($klein, $tmp, 85) && @rename($tmp, $ziel)) {
+            return $ziel;
+        }
+        if (is_file($tmp)) {
+            unlink($tmp);
+        }
+        return $original;
     }
 
     private function pruefeFoto(?array $upload): string

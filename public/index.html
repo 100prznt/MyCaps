@@ -30,6 +30,7 @@
       <nav>
         <button data-ansicht="pruefen" aria-current="page">Prüfen</button>
         <button data-ansicht="sammlung">Sammlung</button>
+        <button data-ansicht="tisch">Tisch</button>
       </nav>
     </header>
 
@@ -96,6 +97,40 @@
         <button id="backup">Backup herunterladen</button>
       </section>
       <button id="abmelden">Abmelden</button>
+    </main>
+
+    <main id="tisch" hidden>
+      <div>
+        <canvas id="tisch-flaeche" width="1400" height="1400" role="img" aria-label="Vorschau des Tischs"></canvas>
+      </div>
+      <form id="tisch-form">
+        <p id="tisch-info" role="status"></p>
+        <div class="masse">
+          <label>Tisch-Ø (cm) <input name="tisch" type="number" inputmode="decimal" min="20" max="200" step="0.1" value="83" required></label>
+          <label>Freier Rand (mm) <input name="rand" type="number" inputmode="decimal" min="0" max="90" step="0.5" value="10" required></label>
+          <label>Korken-Ø (mm) <input name="korken" type="number" inputmode="decimal" min="20" max="60" step="0.1" value="32" required></label>
+          <label>Abstand (mm) <input name="abstand" type="number" inputmode="decimal" min="0" max="20" step="0.1" value="1" required></label>
+          <label>Muster
+            <select name="muster">
+              <option value="waben">Waben (dicht)</option>
+              <option value="ringe">Ringe</option>
+            </select>
+          </label>
+          <label>Anordnung
+            <select name="anordnung">
+              <option value="regenbogen">Regenbogen rundum</option>
+              <option value="farbverlauf">Farben von innen nach außen</option>
+              <option value="hell-dunkel">Innen hell, außen dunkel</option>
+              <option value="gemischt">Gemischt</option>
+            </select>
+          </label>
+        </div>
+        <div class="reihe">
+          <button type="button" id="tisch-mischen">Neu mischen</button>
+          <button type="button" id="tisch-speichern">Als Bild speichern</button>
+        </div>
+        <p class="hinweis">Gezeigt werden nur eingebuchte Kronkorken, leere Kreise sind freie Plätze. Tippe einen Kronkorken an, um ihn groß zu sehen.</p>
+      </form>
     </main>
   </div>
 

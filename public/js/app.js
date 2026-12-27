@@ -2,10 +2,18 @@ import * as api from './api.js';
 import { Aufnahme } from './aufnahme.js';
 import { alleDrehungen, fingerabdruck, ladefortschritt, vorbereiten } from './erkennung.js';
 import { MODELL_KENNUNG } from './modell.js';
+import { Tischplaner } from './tischplaner.js';
 import { aehnlichste } from './vergleich.js';
 
 const $ = (id) => document.getElementById(id);
 const aufnahme = new Aufnahme({ video: $('video'), flaeche: $('flaeche'), zoom: $('zoom') });
+
+const planer = new Tischplaner({
+  form: $('tisch-form'),
+  flaeche: $('tisch-flaeche'),
+  info: $('tisch-info'),
+  beiAuswahl: (cap) => detailOeffnen(cap),
+});
 
 let caps = [];
 let ziel = 500;
@@ -34,7 +42,7 @@ const korkenbild = (cap) =>
   element(
     'div',
     { className: 'bild' },
-    element('img', { src: api.fotoUrl(cap), alt: '', loading: 'lazy', className: cap.zu_pruefen ? 'offen' : '' }),
+    element('img', { src: api.fotoKleinUrl(cap), alt: '', loading: 'lazy', className: cap.zu_pruefen ? 'offen' : '' }),
     ...(cap.erfasst_von ? [element('b', { className: 'badge', textContent: cap.erfasst_von, title: `Von ${cap.erfasst_von}` })] : []),
   );
 const kachel = (cap) =>
@@ -71,6 +79,8 @@ function sammlungZeigen() {
     }),
   );
 
+  if (ansicht === 'tisch') planer.zeigen(caps, ziel);
+
   const veraltet = caps.filter((cap) => cap.modell !== MODELL_KENNUNG).length;
   $('veraltet').hidden = veraltet === 0 || !ich.admin;
   if (!rechnetNeu) {
@@ -86,6 +96,7 @@ function ansichtWechseln(name) {
   }
   $('pruefen').hidden = name !== 'pruefen';
   $('sammlung').hidden = name !== 'sammlung';
+  $('tisch').hidden = name !== 'tisch';
   melden('');
   kameraAbgleichen();
   if (name === 'sammlung') {
@@ -93,6 +104,10 @@ function ansichtWechseln(name) {
     if (ich.admin) freundeLaden().catch((f) => melden(f.message, true));
   } else {
     $('zugang').hidden = true;
+  }
+  if (name === 'tisch') {
+    planer.zeigen(caps, ziel);
+    sammlungLaden().catch((f) => melden(f.message, true));
   }
 }
 
@@ -316,6 +331,17 @@ $('neu-berechnen').addEventListener('click', async () => {
     $('neu-berechnen').disabled = false;
     sammlungLaden().catch((fehler) => melden(fehler.message, true));
   }
+});
+
+// ---------- Tischplaner ----------
+
+$('tisch-mischen').addEventListener('click', () => planer.neuMischen());
+$('tisch-speichern').addEventListener('click', async () => {
+  const bild = await planer.alsBild();
+  if (!bild) return melden('Bitte zuerst die Maße korrigieren.', true);
+  const url = URL.createObjectURL(bild);
+  element('a', { href: url, download: 'kronkorken-tisch.jpg' }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
 });
 
 // ---------- Freunde (nur Admin) ----------

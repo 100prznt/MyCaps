@@ -44,6 +44,7 @@ export const freundPasswort = async (name) => (await anfrage('freund-passwort', 
 export const freundLoeschen = (name) => anfrage('freund-loeschen', { daten: { name } });
 export const fotoUrl = (cap) => `api.php?aktion=foto&id=${cap.id}&v=${cap.foto}`;
 
+export const fotoKleinUrl = (cap) => `${fotoUrl(cap)}&klein=1`;
 export const backupUrl = 'api.php?aktion=backup';
 
 export async function sammlung() {

@@ -55,7 +55,7 @@ try {
     Auth::startSession($basis . '/storage/sessions');
     $auth = new Auth($db, $config['login']);
     $freunde = new Freunde($db, $config['login']['user']);
-    $caps = new CapStore($db, $basis . '/storage/fotos');
+    $caps = new CapStore($db, $basis . '/storage/fotos', $basis . '/storage/vorschau');
 
     $methode = $_SERVER['REQUEST_METHOD'];
     $aktion = $methode . ' ' . (is_string($_GET['aktion'] ?? null) ? $_GET['aktion'] : '');
@@ -154,8 +154,8 @@ try {
             break;
 
         case 'GET foto':
-            $pfad = $caps->fotoPfad($id);
             session_write_close();
+            $pfad = isset($_GET['klein']) ? $caps->vorschauPfad($id) : $caps->fotoPfad($id);
             // Dauerhaft cachebar: Der Client hängt den zufälligen Dateinamen als Version an die URL.
             header('Content-Type: image/jpeg');
             header('Content-Length: ' . filesize($pfad));

@@ -42,7 +42,7 @@ Erste Version:
 - Zähler bis 500
 - Login
 
-Später denkbar: Layoutplanung für den Tisch aus den ausgeschnittenen Fotos, z. B. nach Farben sortiert oder als Verlauf.
+Danach ergänzt: Backup, Zugänge für Freunde, Tischplaner für eine runde Platte (Geometrie in `public/js/tisch.js`).
 
 ## Deployment
 
