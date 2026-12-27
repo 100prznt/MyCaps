@@ -1,0 +1,59 @@
+# Changelog
+
+Die Version steht auch in der Fußzeile der App und in `package.json`.
+Aufbau: Hauptversion.Neue Funktionen.Kleine Änderungen und Korrekturen
+
+## 1.6.1 – 2026-12-27
+
+- Versionsangabe in der Fußzeile
+- Changelog, rückwirkend ab der ersten Version
+
+## 1.6.0 – 2026-12-27
+
+- Knopf „Unbekannt“ beim Prüfen: speichert den Kronkorken direkt mit unbekannter Brauerei
+
+## 1.5.0 – 2026-12-27
+
+- Tischplaner für eine runde Platte: Platzbedarf, Mindestdurchmesser, Muster, Anordnung nach Farbe, Export als Bild
+- Foto eines Kronkorkens austauschen, ohne Zeitstempel, Autor, Brauerei oder Status zu ändern
+- Sammlung lädt kleine Vorschaubilder statt der vollen Fotos
+- Navigation auf schmalen Handys in eigener Zeile
+
+## 1.4.0 – 2026-12-27
+
+- „Notiz“ heißt jetzt „Brauerei“
+- Freunde sehen die Brauerei als Text, wenn sie den Eintrag nicht ändern dürfen
+- Umbruch in der Fußzeile
+
+## 1.3.2 – 2026-12-27
+
+- Seitentitel „Elias’ Caps“
+- Fußzeile über die volle Breite
+
+## 1.3.1 – 2026-12-27
+
+- Kurzanleitung zum Scannen im Einladungstext
+
+## 1.3.0 – 2026-12-27
+
+- Name des Freundes als Badge auf dem Bild
+- Einladungssatz über den Zugangsdaten
+
+## 1.2.1 – 2026-12-27
+
+- Überschrift und Hinweis in der Fußzeile
+- Behoben: Beim Teilen der Zugangsdaten kam eine leere Nachricht an, sie werden jetzt kopiert
+
+## 1.2.0 – 2026-12-27
+
+- Zugänge für Freunde, vom Admin in der App verwaltet
+- Neue Kronkorken von Freunden sind „zu prüfen“, bis der Admin sie einbucht
+- Bestehende Datenbanken werden automatisch erweitert
+
+## 1.1.0 – 2026-12-27
+
+- Backup der Sammlung als ZIP, mit Fotos und SQL-Skript zum Wiederherstellen
+
+## 1.0.0 – 2026-12-26
+
+- Erste Version: Aufnahme mit Kreis-Overlay, Dublettensuche im Browser, Sammlung, Zähler, Login und Deployment per FTPS

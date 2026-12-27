@@ -138,6 +138,7 @@ footer { padding: 1.5rem 1rem calc(1.5rem + env(safe-area-inset-bottom)); color:
 #tisch-flaeche { display: block; width: 100%; max-width: 44rem; margin: auto; aspect-ratio: 1; border-radius: 50%; cursor: pointer; }
 .masse { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; align-items: end; }
 .masse label { min-width: 0; }
+#version { margin-top: .5rem; }
 
 dialog { width: min(26rem, calc(100vw - 2rem)); border: 0; border-radius: 1rem; background: var(--grund); color: var(--text); }
 dialog::backdrop { background: #000a; }
