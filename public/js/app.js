@@ -351,7 +351,10 @@ async function zugangAktion(name, aktion) {
     if (typeof passwort === 'string') {
       $('zugang-text').textContent =
         'Wenn du mich beim Sammeln von Kronkorken unterstützen willst, melde dich hier an:\n' +
-        `${new URL('.', document.baseURI)}\n\nBenutzername: ${name}\nPasswort: ${passwort}`;
+        `${new URL('.', document.baseURI)}\n\nBenutzername: ${name}\nPasswort: ${passwort}\n\n` +
+        'So geht’s: Nach dem Scannen werden dir ähnliche Kronkorken angezeigt. ' +
+        'Ist deiner nicht dabei, gib ganz unten den Namen der Brauerei an und füge ihn hinzu. ' +
+        'Ist er schon in der Liste, kannst du den Scan verwerfen.';
       $('zugang-kopieren').textContent = 'Zugangsdaten kopieren';
       $('zugang').hidden = false;
     }
