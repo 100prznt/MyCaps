@@ -66,7 +66,7 @@
             <progress id="fortschritt" max="1" aria-labelledby="fortschritt-text"></progress>
           </div>
         </div>
-        <ol id="treffer"></ol>
+        <ol id="treffer" class="trefferliste"></ol>
         <form id="speichern-form">
           <div class="eingabe">
             <label>Brauerei <input name="notiz" maxlength="500"></label>
@@ -88,6 +88,10 @@
         <button id="neu-berechnen">Neu berechnen</button>
       </div>
       <p id="leer" hidden>Noch keine Kronkorken erfasst. Unter „Scannen“ nimmst du den ersten auf.</p>
+      <section id="vorschlaege" hidden>
+        <h2 id="vorschlaege-titel"></h2>
+        <ul id="vorschlaege-liste" class="trefferliste"></ul>
+      </section>
       <div id="offen"></div>
       <ul id="raster" class="raster"></ul>
     </main>
@@ -185,10 +189,17 @@
       <img id="detail-foto" alt="">
       <p id="detail-datum" class="hinweis"></p>
       <p id="detail-brauerei"></p>
+      <p id="detail-vorschlag" class="hinweis"></p>
+      <div id="detail-entscheiden" class="reihe">
+        <button type="button" id="detail-annehmen">Übernehmen</button>
+        <button type="button" id="detail-ablehnen">Ablehnen</button>
+      </div>
       <label id="detail-eingabe">Brauerei <input name="notiz" maxlength="500"></label>
       <p class="fehler" id="detail-fehler" role="alert"></p>
       <button type="button" id="detail-einbuchen" class="haupt">Einbuchen</button>
       <button id="detail-speichern">Speichern</button>
+      <button type="button" id="detail-korrigieren"></button>
+      <button type="button" id="detail-zurueckziehen">Vorschlag zurückziehen</button>
       <button type="button" id="detail-tauschen">Foto austauschen</button>
       <div class="reihe">
         <button type="button" id="detail-schliessen">Schließen</button>

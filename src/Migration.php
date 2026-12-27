@@ -22,26 +22,39 @@ final class Migration
             if (self::aktuell($db)) {
                 return;
             }
-            $db->exec(
-                'CREATE TABLE IF NOT EXISTS nutzer (
-                    name          VARCHAR(50)  NOT NULL PRIMARY KEY,
-                    password_hash VARCHAR(255) NOT NULL,
-                    erstellt_am   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP
-                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'
-            );
-            // Bestehende Einträge gelten als eingebucht und vom Admin erfasst.
+            if (!self::hatSpalte($db, 'erfasst_von')) {
+                $db->exec(
+                    'CREATE TABLE IF NOT EXISTS nutzer (
+                        name          VARCHAR(50)  NOT NULL PRIMARY KEY,
+                        password_hash VARCHAR(255) NOT NULL,
+                        erstellt_am   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP
+                    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'
+                );
+                // Bestehende Einträge gelten als eingebucht und vom Admin erfasst.
+                $db->exec(
+                    "ALTER TABLE caps
+                        ADD COLUMN zu_pruefen  TINYINT(1)  NOT NULL DEFAULT 0,
+                        ADD COLUMN erfasst_von VARCHAR(50) NOT NULL DEFAULT ''"
+                );
+            }
             $db->exec(
                 "ALTER TABLE caps
-                    ADD COLUMN zu_pruefen  TINYINT(1)  NOT NULL DEFAULT 0,
-                    ADD COLUMN erfasst_von VARCHAR(50) NOT NULL DEFAULT ''"
+                    ADD COLUMN vorschlag     VARCHAR(500) NOT NULL DEFAULT '',
+                    ADD COLUMN vorschlag_von VARCHAR(50)  NOT NULL DEFAULT ''"
             );
         } finally {
             $db->query("SELECT RELEASE_LOCK('mycaps_migration')")->fetchAll();
         }
     }
 
+    /** Prüft die zuletzt eingeführte Spalte. */
     private static function aktuell(PDO $db): bool
     {
-        return $db->query("SHOW COLUMNS FROM caps LIKE 'erfasst_von'")->fetchAll() !== [];
+        return self::hatSpalte($db, 'vorschlag_von');
+    }
+
+    private static function hatSpalte(PDO $db, string $name): bool
+    {
+        return $db->query("SHOW COLUMNS FROM caps LIKE '" . $name . "'")->fetchAll() !== [];
     }
 }

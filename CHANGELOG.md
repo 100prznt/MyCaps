@@ -8,6 +8,7 @@ Aufbau: Hauptversion.Neue Funktionen.Kleine Änderungen und Korrekturen
 
 - Neuer Tab „Ich“: Freunde sehen, wie viele Kronkorken sie gescannt haben und wie viele bestätigt sind
 - Freunde können ihr Passwort selbst ändern
+- Freunde können für vorhandene Kronkorken eine andere Brauerei vorschlagen, der Admin übernimmt oder lehnt ab
 - Statistik aller Freunde für den Admin
 - Freunde-Verwaltung, Backup und Abmelden sind von „Sammlung“ nach „Ich“ umgezogen
 - „Prüfen“ heißt jetzt „Scannen“

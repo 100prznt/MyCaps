@@ -33,6 +33,7 @@ Das Deployment rührt `config/config.php`, `storage/fotos/` und `storage/session
 Unter *Ich → Freunde* legt der Admin (aus `config/config.php`) Zugänge an, das Passwort erzeugt die App.
 Freunde sehen die ganze Sammlung. Was sie neu erfassen, ist „zu prüfen“ und zählt erst nach dem Einbuchen durch den Admin zum Ziel.
 Eigene Einträge können sie bis dahin ändern oder löschen.
+Bei allen anderen können sie eine andere Brauerei vorschlagen. Der bisherige Name gilt, bis der Admin den Vorschlag in der Sammlung übernimmt.
 Unter *Ich* sehen sie ihre Statistik und können ihr Passwort ändern. Die Statistik aller zeigt *Ich* beim Admin.
 
 Datenbanken älterer Versionen erweitert die App beim ersten Aufruf selbst.

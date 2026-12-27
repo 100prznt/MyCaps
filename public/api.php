@@ -73,7 +73,7 @@ try {
     }
 
     // Alles, was hier nicht steht, ist nur für den Admin. Neue Aktionen sind damit zunächst gesperrt.
-    $fuerFreunde = ['POST abmelden', 'POST passwort', 'GET caps', 'GET foto', 'POST anlegen', 'POST foto', 'POST notiz', 'POST loeschen'];
+    $fuerFreunde = ['POST abmelden', 'POST passwort', 'GET caps', 'GET foto', 'POST anlegen', 'POST foto', 'POST notiz', 'POST vorschlag', 'POST loeschen'];
     if ($nutzer !== null && !$nutzer->admin && !in_array($aktion, array_merge($oeffentlich, $fuerFreunde), true)) {
         throw new ApiException(403, 'Dafür fehlt dir die Berechtigung.');
     }
@@ -128,6 +128,17 @@ try {
 
         case 'POST notiz':
             $caps->notizAendern($nutzer, $id, feld('notiz'));
+            antwort(['ok' => true]);
+            break;
+
+        case 'POST vorschlag':
+            $caps->vorschlagen($nutzer, $id, feld('name'));
+            antwort(['ok' => true]);
+            break;
+
+        case 'POST vorschlag-annehmen':
+        case 'POST vorschlag-ablehnen':
+            $caps->vorschlagEntscheiden($id, feld('name'), $aktion === 'POST vorschlag-annehmen');
             antwort(['ok' => true]);
             break;
 

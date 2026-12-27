@@ -8,7 +8,7 @@ use PDO;
 /** Kronkorken in der Datenbank, Fotos als Dateien außerhalb des Webroots. */
 final class CapStore
 {
-    private const SPALTEN = 'id, foto, notiz, modell, vektor, erstellt_am, zu_pruefen, erfasst_von';
+    private const SPALTEN = 'id, foto, notiz, modell, vektor, erstellt_am, zu_pruefen, erfasst_von, vorschlag, vorschlag_von';
     private const MAX_FOTO_BYTES = 5 * 1024 * 1024;
     private const MAX_KANTE = 4096;
     private const VORSCHAU_KANTE = 200;
@@ -29,7 +29,7 @@ final class CapStore
     public function stand(): string
     {
         $zeile = $this->db->query(
-            "SELECT COUNT(*) AS n, COALESCE(SUM(CRC32(CONCAT_WS('|', id, foto, modell, zu_pruefen, erfasst_von, notiz))), 0) AS s FROM caps"
+            "SELECT COUNT(*) AS n, COALESCE(SUM(CRC32(CONCAT_WS('|', id, foto, modell, zu_pruefen, erfasst_von, vorschlag, vorschlag_von, notiz))), 0) AS s FROM caps"
         )->fetch();
         return hash('sha256', $zeile['n'] . '|' . $zeile['s']);
     }
@@ -54,6 +54,8 @@ final class CapStore
             'erstellt_am' => $z['erstellt_am'],
             'zu_pruefen'  => (bool) $z['zu_pruefen'],
             'erfasst_von' => $z['erfasst_von'],
+            'vorschlag'     => $z['vorschlag'],
+            'vorschlag_von' => $z['vorschlag_von'],
         ];
     }
 
@@ -144,6 +146,45 @@ final class CapStore
         $this->aenderbareZeile($nutzer, $id);
         $this->db->prepare('UPDATE caps SET notiz = ? WHERE id = ?')
             ->execute([$this->pruefeNotiz($notiz), $id]);
+        if ($nutzer->admin) {
+            // Mit der eigenen Eingabe hat der Admin über den Namen entschieden.
+            $this->vorschlagSetzen($id, '', '');
+        }
+    }
+
+    /** Freunde schlagen einen neuen Namen vor; ein leerer Name zieht den eigenen Vorschlag zurück. */
+    public function vorschlagen(Nutzer $nutzer, int $id, string $name): void
+    {
+        $zeile = $this->zeile($id);
+        $name = $this->pruefeNotiz($name);
+        if ($nutzer->admin) {
+            throw new ApiException(400, 'Als Admin änderst du den Namen direkt.');
+        }
+        if ($zeile['vorschlag'] !== '' && $zeile['vorschlag_von'] !== $nutzer->name) {
+            throw new ApiException(409, 'Es wartet schon ein Vorschlag von ' . $zeile['vorschlag_von'] . ' auf Prüfung.');
+        }
+        if ($name !== '' && $name === $zeile['notiz']) {
+            throw new ApiException(400, 'Die Brauerei heißt schon so.');
+        }
+        $this->vorschlagSetzen($id, $name, $name === '' ? '' : $nutzer->name);
+    }
+
+    /** $gesehen ist der angezeigte Vorschlag, damit nie ein inzwischen geänderter übernommen wird. */
+    public function vorschlagEntscheiden(int $id, string $gesehen, bool $annehmen): void
+    {
+        $zeile = $this->zeile($id);
+        if ($zeile['vorschlag'] === '' || $zeile['vorschlag'] !== $gesehen) {
+            throw new ApiException(409, 'Der Vorschlag wurde inzwischen geändert. Bitte die Sammlung neu öffnen.');
+        }
+        if ($annehmen) {
+            $this->db->prepare('UPDATE caps SET notiz = ? WHERE id = ?')->execute([$gesehen, $id]);
+        }
+        $this->vorschlagSetzen($id, '', '');
+    }
+
+    private function vorschlagSetzen(int $id, string $name, string $von): void
+    {
+        $this->db->prepare('UPDATE caps SET vorschlag = ?, vorschlag_von = ? WHERE id = ?')->execute([$name, $von, $id]);
     }
 
     public function vektorAendern(int $id, string $vektor, string $modell): void
@@ -182,6 +223,8 @@ final class CapStore
                 $this->db->quote($z['erstellt_am']),
                 (int) $z['zu_pruefen'],
                 $this->db->quote($z['erfasst_von']),
+                $this->db->quote($z['vorschlag']),
+                $this->db->quote($z['vorschlag_von']),
             ]) . ");\n";
 
             $pfad = $this->fotoOrdner . '/' . $z['foto'];
@@ -219,7 +262,7 @@ final class CapStore
 
     private function zeile(int $id): array
     {
-        $stmt = $this->db->prepare('SELECT id, foto, zu_pruefen, erfasst_von FROM caps WHERE id = ?');
+        $stmt = $this->db->prepare('SELECT id, foto, notiz, zu_pruefen, erfasst_von, vorschlag, vorschlag_von FROM caps WHERE id = ?');
         $stmt->execute([$id]);
         $zeile = $stmt->fetch();
         if ($zeile === false) {
