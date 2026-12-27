@@ -2,7 +2,9 @@ import * as api from './api.js';
 import { Aufnahme } from './aufnahme.js';
 import { changelogLesen } from './changelog.js';
 import { alleDrehungen, fingerabdruck, ladefortschritt, vorbereiten } from './erkennung.js';
+import { bilderLaden, korkenbilder } from './korkenbilder.js';
 import { MODELL_KENNUNG } from './modell.js';
+import { sortieren } from './sortierung.js';
 import { statistik } from './statistik.js';
 import { Tischplaner } from './tischplaner.js';
 import { aehnlichste } from './vergleich.js';
@@ -60,8 +62,12 @@ async function sammlungLaden() {
 }
 
 function sammlungZeigen() {
-  const eingebucht = caps.filter((cap) => !cap.zu_pruefen);
-  const offen = caps.filter((cap) => cap.zu_pruefen);
+  const sortiert = sortieren(caps, $('sortierung').value, (cap) => {
+    const geladen = korkenbilder.get(cap.foto);
+    return geladen?.bild ? geladen.farbe : undefined;
+  });
+  const eingebucht = sortiert.filter((cap) => !cap.zu_pruefen);
+  const offen = sortiert.filter((cap) => cap.zu_pruefen);
   $('anzahl').textContent = eingebucht.length;
   const vorschlaege = caps.filter((cap) => cap.vorschlag);
   $('offen-anzahl').textContent = [
@@ -73,6 +79,7 @@ function sammlungZeigen() {
   $('zaehler').max = ziel;
   $('zaehler').value = Math.min(eingebucht.length, ziel);
   $('leer').hidden = caps.length > 0;
+  $('sortierung-zeile').hidden = caps.length < 2;
   $('raster').replaceChildren(...eingebucht.map(kachel));
   // Je Freund eine Gruppe, damit bei der Übergabe alles beisammen steht.
   const namen = [...new Set(offen.map((cap) => cap.erfasst_von))].sort((a, b) => a.localeCompare(b, 'de'));
@@ -89,6 +96,7 @@ function sammlungZeigen() {
   );
 
   if (ansicht === 'tisch') planer.zeigen(caps, ziel);
+  farbenNachladen();
   statistikZeigen();
 
   const veraltet = caps.filter((cap) => cap.modell !== MODELL_KENNUNG).length;
@@ -97,6 +105,39 @@ function sammlungZeigen() {
     $('veraltet-text').textContent = `${veraltet} Kronkorken wurden mit einem anderen Modell erfasst und fehlen deshalb in der Dublettensuche.`;
   }
 }
+
+// ---------- Sortierung ----------
+
+const SORTIERUNG = 'mycaps-sortierung';
+let farbLauf = 0;
+
+/** Die Farben stecken in den Vorschaubildern. Fehlen welche, nach dem Laden neu sortieren. */
+async function farbenNachladen() {
+  const nr = ++farbLauf;
+  const aktuell = () => nr === farbLauf && ansicht === 'sammlung' && $('sortierung').value === 'farbe';
+  const info = $('sortierung-info');
+  info.hidden = true;
+  if (!aktuell() || caps.every((cap) => korkenbilder.has(cap.foto))) return;
+  info.hidden = false;
+  await bilderLaden(caps, { aktuell, fortschritt: (text) => { info.textContent = text; } });
+  if (aktuell()) sammlungZeigen();
+}
+
+try {
+  $('sortierung').value = localStorage.getItem(SORTIERUNG) ?? 'neu';
+} catch {
+  // Gesperrter Speicher: Vorgabe behalten.
+}
+if (!$('sortierung').value) $('sortierung').value = 'neu';
+
+$('sortierung').addEventListener('change', () => {
+  try {
+    localStorage.setItem(SORTIERUNG, $('sortierung').value);
+  } catch {
+    // Ohne Speicher gilt die Auswahl bis zum Neuladen.
+  }
+  sammlungZeigen();
+});
 
 function vorschlaegeZeigen(vorschlaege) {
   $('vorschlaege').hidden = vorschlaege.length === 0;
@@ -399,6 +440,24 @@ function detailOeffnen(cap) {
   $('detail-fehler').textContent = '';
   detailEingabe(darfAendern(cap));
   $('detail').showModal();
+  lensVorbereiten(cap);
+}
+
+/** Foto vorab ins Formular legen: Beim Tippen muss es sofort bereitliegen, sonst greift der Popup-Blocker. */
+async function lensVorbereiten(cap) {
+  $('detail-lens').disabled = true;
+  $('lens-form').reset();
+  try {
+    const antwort = await fetch(api.fotoUrl(cap));
+    if (!antwort.ok) return;
+    const dateien = new DataTransfer();
+    dateien.items.add(new File([await antwort.blob()], 'kronkorken.jpg', { type: 'image/jpeg' }));
+    if (detailCap !== cap) return;
+    $('lens-form').elements.encoded_image.files = dateien.files;
+    $('detail-lens').disabled = false;
+  } catch {
+    // Ohne Foto bleibt der Knopf gesperrt.
+  }
 }
 
 /** Eingabefeld nur zeigen, wenn wirklich etwas eingegeben werden soll, sonst reiner Text. */

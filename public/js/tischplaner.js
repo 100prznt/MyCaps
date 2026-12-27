@@ -1,9 +1,7 @@
-import { fotoKleinUrl } from './api.js';
-import { anordnen, mindestdurchmesser, mittlereFarbe, plaetze } from './tisch.js';
+import { bilderLaden, korkenbilder } from './korkenbilder.js';
+import { anordnen, mindestdurchmesser, plaetze } from './tisch.js';
 
 const SPEICHER = 'mycaps-tisch';
-const GLEICHZEITIG = 8;
-const FARBKANTE = 48;
 const EXPORT_KANTE = 3000;
 
 /** Formular und Zeichenfläche des Tischplaners. Einstellungen merkt sich das jeweilige Gerät. */
@@ -12,7 +10,6 @@ export class Tischplaner {
   #flaeche;
   #info;
   #beiAuswahl;
-  #geladen = new Map(); // Foto-Name → { bild, farbe }, bild null bei Ladefehler
   #caps = [];
   #ziel = 500;
   #start = 1;
@@ -40,17 +37,10 @@ export class Tischplaner {
     // Älteste zuerst: Wird der Tisch voll, bleiben die zuletzt erfassten übrig.
     this.#caps = caps.filter((cap) => !cap.zu_pruefen).sort((a, b) => a.id - b.id);
     this.#ziel = ziel;
-    const offen = this.#caps.filter((cap) => !this.#geladen.has(cap.foto));
-    let fertig = 0;
-    const arbeiter = async () => {
-      while (offen.length && nr === this.#laufNr) {
-        const cap = offen.shift();
-        this.#geladen.set(cap.foto, await ladeKorken(cap));
-        fertig++;
-        if (nr === this.#laufNr) this.#info.textContent = `Lade Bilder: ${fertig} von ${fertig + offen.length} …`;
-      }
-    };
-    await Promise.all(Array.from({ length: GLEICHZEITIG }, arbeiter));
+    await bilderLaden(this.#caps, {
+      aktuell: () => nr === this.#laufNr,
+      fortschritt: (text) => { this.#info.textContent = text; },
+    });
     if (nr === this.#laufNr) this.#aktualisieren();
   }
 
@@ -84,7 +74,7 @@ export class Tischplaner {
       abstand: f.abstand.valueAsNumber,
     };
     const alle = plaetze(this.#masse, f.muster.value);
-    const korken = this.#caps.filter((cap) => this.#geladen.has(cap.foto)).map((cap) => ({ cap, ...this.#geladen.get(cap.foto) }));
+    const korken = this.#caps.filter((cap) => korkenbilder.has(cap.foto)).map((cap) => ({ cap, ...korkenbilder.get(cap.foto) }));
     const belegt = anordnen(korken, alle, f.anordnung.value, this.#start);
     this.#belegung = [...belegt, ...alle.slice(belegt.length).map((platz) => ({ platz, korken: null }))];
     this.#zeichnen(this.#flaeche);
@@ -173,19 +163,4 @@ export class Tischplaner {
 function kreis(ctx, x, y, r) {
   ctx.beginPath();
   ctx.arc(x, y, r, 0, 2 * Math.PI);
-}
-
-async function ladeKorken(cap) {
-  const bild = new Image();
-  bild.src = fotoKleinUrl(cap);
-  try {
-    await bild.decode();
-  } catch {
-    return { bild: null, farbe: { helligkeit: 0.6, buntheit: 0, farbton: 0 } };
-  }
-  const flaeche = document.createElement('canvas');
-  flaeche.width = flaeche.height = FARBKANTE;
-  const ctx = flaeche.getContext('2d', { willReadFrequently: true });
-  ctx.drawImage(bild, 0, 0, FARBKANTE, FARBKANTE);
-  return { bild, farbe: mittlereFarbe(ctx.getImageData(0, 0, FARBKANTE, FARBKANTE).data, FARBKANTE) };
 }

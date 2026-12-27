@@ -104,7 +104,7 @@ export function anordnen(alleKorken, allePlaetze, art, start = 1) {
 const sortiert = (liste, wert) => [...liste].sort((a, b) => wert(a) - wert(b));
 
 /** Unbunte zuerst (hell nach dunkel), danach einmal durch den Farbkreis, beginnend bei Rot. */
-function nachFarbton(korken) {
+export function nachFarbton(korken) {
   const [unbunt, bunt] = trennen(korken);
   return [...sortiert(unbunt, (k) => -k.farbe.helligkeit), ...sortiert(bunt, (k) => abRot(k.farbe.farbton))];
 }

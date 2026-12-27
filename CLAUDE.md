@@ -72,6 +72,7 @@ Zuerst mit 20 bis 30 Stück testen, darunter ein paar sehr ähnliche, bevor die 
 - Admin steht in `config.php`, Freunde in der Tabelle `nutzer`. In `api.php` sind Aktionen für Freunde gesperrt, solange sie nicht in `$fuerFreunde` stehen.
 - Kronkorken von Freunden haben `zu_pruefen = 1`, bis der Admin sie einbucht. Zum Ziel zählen nur eingebuchte, verglichen wird mit allen.
 - Namensvorschläge von Freunden stehen in `vorschlag`/`vorschlag_von`, `notiz` ändert sich erst mit der Übernahme. Je Kronkorken gibt es höchstens einen.
+- Google Lens bekommt das Foto per Formular-Upload aus dem Browser, nicht per Bild-URL, weil Fotos nicht öffentlich abrufbar sein dürfen. Der Endpunkt ist nicht offiziell dokumentiert.
 - Der Tab „Scannen“ heißt im Code weiterhin `pruefen`.
 - Das Feld `notiz` heißt in der Oberfläche „Brauerei“.
 - Beim Fotoaustausch ändern sich nur Foto (neuer Dateiname), Vektor und Modell, nie Zeitstempel, Autor, Brauerei oder Status.
