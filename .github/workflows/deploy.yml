@@ -70,3 +70,4 @@ jobs:
             config/config.php
             storage/fotos/**
             storage/sessions/**
+            storage/vorschau/**

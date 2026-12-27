@@ -11,15 +11,18 @@ final class CapStore
     private const SPALTEN = 'id, foto, notiz, modell, vektor, erstellt_am, zu_pruefen, erfasst_von';
     private const MAX_FOTO_BYTES = 5 * 1024 * 1024;
     private const MAX_KANTE = 4096;
+    private const VORSCHAU_KANTE = 200;
     private const MAX_DIMENSIONEN = 2048;
 
     private PDO $db;
     private string $fotoOrdner;
+    private string $vorschauOrdner;
 
-    public function __construct(PDO $db, string $fotoOrdner)
+    public function __construct(PDO $db, string $fotoOrdner, string $vorschauOrdner)
     {
         $this->db = $db;
         $this->fotoOrdner = $fotoOrdner;
+        $this->vorschauOrdner = $vorschauOrdner;
     }
 
     /** Ändert sich mit jeder Änderung an der Sammlung. */
@@ -62,28 +65,71 @@ final class CapStore
         $notiz = $this->pruefeNotiz($notiz);
         $tmp = $this->pruefeFoto($upload);
 
-        if (!is_dir($this->fotoOrdner) && !mkdir($this->fotoOrdner, 0755, true) && !is_dir($this->fotoOrdner)) {
-            throw new \RuntimeException('Foto-Ordner kann nicht angelegt werden.');
-        }
-        // Der Dateiname kommt nie vom Client.
-        $name = bin2hex(random_bytes(16)) . '.jpg';
-        $ziel = $this->fotoOrdner . '/' . $name;
-        if (!move_uploaded_file($tmp, $ziel)) {
-            throw new \RuntimeException('Foto kann nicht gespeichert werden.');
-        }
+        $name = $this->fotoAblegen($tmp);
 
         try {
             $this->db->prepare(
                 'INSERT INTO caps (foto, notiz, modell, vektor, zu_pruefen, erfasst_von) VALUES (?, ?, ?, ?, ?, ?)'
             )->execute([$name, $notiz, $modell, $vektorBytes, $nutzer->admin ? 0 : 1, $nutzer->kuerzel()]);
         } catch (\Throwable $e) {
-            unlink($ziel);
+            $this->fotoEntfernen($name);
             throw $e;
         }
 
+        return $this->einzeln((int) $this->db->lastInsertId());
+    }
+
+    /** Ersetzt nur Foto und Vektor. Zeitstempel, Autor, Brauerei und Status bleiben unverändert. */
+    public function fotoAustauschen(Nutzer $nutzer, int $id, ?array $upload, string $vektor, string $modell): array
+    {
+        $alt = $this->aenderbareZeile($nutzer, $id)['foto'];
+        $vektorBytes = $this->pruefeVektor($vektor);
+        $this->pruefeModell($modell);
+        // Neuer Dateiname, damit kein Browser das alte Bild aus dem Cache zeigt.
+        $neu = $this->fotoAblegen($this->pruefeFoto($upload));
+
+        try {
+            // Mit altem Namen als Bedingung gewinnt bei gleichzeitigem Austausch genau einer.
+            $stmt = $this->db->prepare('UPDATE caps SET foto = ?, vektor = ?, modell = ? WHERE id = ? AND foto = ?');
+            $stmt->execute([$neu, $vektorBytes, $modell, $id, $alt]);
+            if ($stmt->rowCount() !== 1) {
+                throw new ApiException(409, 'Der Kronkorken wurde gerade von jemand anderem geändert.');
+            }
+        } catch (\Throwable $e) {
+            $this->fotoEntfernen($neu);
+            throw $e;
+        }
+        $this->fotoEntfernen($alt);
+        return $this->einzeln($id);
+    }
+
+    private function einzeln(int $id): array
+    {
         $stmt = $this->db->prepare('SELECT ' . self::SPALTEN . ' FROM caps WHERE id = ?');
-        $stmt->execute([(int) $this->db->lastInsertId()]);
+        $stmt->execute([$id]);
         return $this->ausgabe($stmt->fetch());
+    }
+
+    private function fotoAblegen(string $tmp): string
+    {
+        if (!is_dir($this->fotoOrdner) && !mkdir($this->fotoOrdner, 0755, true) && !is_dir($this->fotoOrdner)) {
+            throw new \RuntimeException('Foto-Ordner kann nicht angelegt werden.');
+        }
+        // Der Dateiname kommt nie vom Client.
+        $name = bin2hex(random_bytes(16)) . '.jpg';
+        if (!move_uploaded_file($tmp, $this->fotoOrdner . '/' . $name)) {
+            throw new \RuntimeException('Foto kann nicht gespeichert werden.');
+        }
+        return $name;
+    }
+
+    private function fotoEntfernen(string $name): void
+    {
+        foreach ([$this->fotoOrdner, $this->vorschauOrdner] as $ordner) {
+            if (is_file($ordner . '/' . $name)) {
+                unlink($ordner . '/' . $name);
+            }
+        }
     }
 
     /** Der Kronkorken wurde übergeben und zählt ab jetzt regulär zur Sammlung. */
@@ -112,10 +158,7 @@ final class CapStore
     {
         $foto = $this->aenderbareZeile($nutzer, $id)['foto'];
         $this->db->prepare('DELETE FROM caps WHERE id = ?')->execute([$id]);
-        $pfad = $this->fotoOrdner . '/' . $foto;
-        if (is_file($pfad)) {
-            unlink($pfad);
-        }
+        $this->fotoEntfernen($foto);
     }
 
     /** Alle Fotos und ein SQL-Skript, das die Tabelle samt Vektoren wiederherstellt. */
@@ -183,6 +226,41 @@ final class CapStore
             throw new ApiException(404, 'Kronkorken nicht gefunden.');
         }
         return $zeile;
+    }
+
+    /**
+     * Verkleinertes Foto für Übersicht und Tischplaner, beim ersten Abruf erzeugt.
+     * Klappt das nicht, etwa ohne GD, wird das Original geliefert.
+     */
+    public function vorschauPfad(int $id): string
+    {
+        $original = $this->fotoPfad($id);
+        $ziel = $this->vorschauOrdner . '/' . basename($original);
+        if (is_file($ziel)) {
+            return $ziel;
+        }
+        if (!function_exists('imagecreatefromjpeg')
+            || (!is_dir($this->vorschauOrdner) && !@mkdir($this->vorschauOrdner, 0755, true) && !is_dir($this->vorschauOrdner))) {
+            return $original;
+        }
+        $bild = @imagecreatefromjpeg($original);
+        if ($bild === false) {
+            return $original;
+        }
+        $klein = imagecreatetruecolor(self::VORSCHAU_KANTE, self::VORSCHAU_KANTE);
+        imagecopyresampled(
+            $klein, $bild, 0, 0, 0, 0,
+            self::VORSCHAU_KANTE, self::VORSCHAU_KANTE, imagesx($bild), imagesy($bild)
+        );
+        // Erst fertig schreiben, dann umbenennen: Parallele Abrufe sehen nie ein halbes Bild.
+        $tmp = $ziel . '.' . bin2hex(random_bytes(4));
+        if (@imagejpeg($klein, $tmp, 85) && @rename($tmp, $ziel)) {
+            return $ziel;
+        }
+        if (is_file($tmp)) {
+            unlink($tmp);
+        }
+        return $original;
     }
 
     private function pruefeFoto(?array $upload): string

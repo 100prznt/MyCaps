@@ -55,7 +55,7 @@ try {
     Auth::startSession($basis . '/storage/sessions');
     $auth = new Auth($db, $config['login']);
     $freunde = new Freunde($db, $config['login']['user']);
-    $caps = new CapStore($db, $basis . '/storage/fotos');
+    $caps = new CapStore($db, $basis . '/storage/fotos', $basis . '/storage/vorschau');
 
     $methode = $_SERVER['REQUEST_METHOD'];
     $aktion = $methode . ' ' . (is_string($_GET['aktion'] ?? null) ? $_GET['aktion'] : '');
@@ -73,7 +73,7 @@ try {
     }
 
     // Alles, was hier nicht steht, ist nur für den Admin. Neue Aktionen sind damit zunächst gesperrt.
-    $fuerFreunde = ['POST abmelden', 'GET caps', 'GET foto', 'POST anlegen', 'POST notiz', 'POST loeschen'];
+    $fuerFreunde = ['POST abmelden', 'GET caps', 'GET foto', 'POST anlegen', 'POST foto', 'POST notiz', 'POST loeschen'];
     if ($nutzer !== null && !$nutzer->admin && !in_array($aktion, array_merge($oeffentlich, $fuerFreunde), true)) {
         throw new ApiException(403, 'Dafür fehlt dir die Berechtigung.');
     }
@@ -116,6 +116,11 @@ try {
             antwort(['cap' => $neu], 201);
             break;
 
+        case 'POST foto':
+            $cap = $caps->fotoAustauschen($nutzer, $id, $_FILES['foto'] ?? null, feld('vektor'), feld('modell'));
+            antwort(['cap' => $cap]);
+            break;
+
         case 'POST notiz':
             $caps->notizAendern($nutzer, $id, feld('notiz'));
             antwort(['ok' => true]);
@@ -154,8 +159,8 @@ try {
             break;
 
         case 'GET foto':
-            $pfad = $caps->fotoPfad($id);
             session_write_close();
+            $pfad = isset($_GET['klein']) ? $caps->vorschauPfad($id) : $caps->fotoPfad($id);
             // Dauerhaft cachebar: Der Client hängt den zufälligen Dateinamen als Version an die URL.
             header('Content-Type: image/jpeg');
             header('Content-Length: ' . filesize($pfad));

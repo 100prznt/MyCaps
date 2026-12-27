@@ -30,12 +30,17 @@
       <nav>
         <button data-ansicht="pruefen" aria-current="page">Prüfen</button>
         <button data-ansicht="sammlung">Sammlung</button>
+        <button data-ansicht="tisch">Tisch</button>
       </nav>
     </header>
 
     <p id="meldung" role="status" hidden></p>
 
     <main id="pruefen">
+      <div id="tausch" hidden>
+        <p id="tausch-text"></p>
+        <button id="tausch-abbrechen">Abbrechen</button>
+      </div>
       <section id="schritt-aufnahme">
         <div class="buehne">
           <video id="video" playsinline muted></video>
@@ -66,6 +71,10 @@
           <button id="speichern" class="haupt">Neu, in die Sammlung</button>
           <button type="button" id="verwerfen">Verwerfen</button>
         </form>
+        <div id="tausch-knoepfe" class="reihe" hidden>
+          <button id="tausch-nochmal">Nochmal aufnehmen</button>
+          <button id="tausch-speichern" class="haupt">Foto ersetzen</button>
+        </div>
       </section>
     </main>
 
@@ -97,6 +106,40 @@
       </section>
       <button id="abmelden">Abmelden</button>
     </main>
+
+    <main id="tisch" hidden>
+      <div>
+        <canvas id="tisch-flaeche" width="1400" height="1400" role="img" aria-label="Vorschau des Tischs"></canvas>
+      </div>
+      <form id="tisch-form">
+        <p id="tisch-info" role="status"></p>
+        <div class="masse">
+          <label>Tisch-Ø (cm) <input name="tisch" type="number" inputmode="decimal" min="20" max="200" step="0.1" value="83" required></label>
+          <label>Freier Rand (mm) <input name="rand" type="number" inputmode="decimal" min="0" max="90" step="0.5" value="10" required></label>
+          <label>Korken-Ø (mm) <input name="korken" type="number" inputmode="decimal" min="20" max="60" step="0.1" value="32" required></label>
+          <label>Abstand (mm) <input name="abstand" type="number" inputmode="decimal" min="0" max="20" step="0.1" value="1" required></label>
+          <label>Muster
+            <select name="muster">
+              <option value="waben">Waben (dicht)</option>
+              <option value="ringe">Ringe</option>
+            </select>
+          </label>
+          <label>Anordnung
+            <select name="anordnung">
+              <option value="regenbogen">Regenbogen rundum</option>
+              <option value="farbverlauf">Farben von innen nach außen</option>
+              <option value="hell-dunkel">Innen hell, außen dunkel</option>
+              <option value="gemischt">Gemischt</option>
+            </select>
+          </label>
+        </div>
+        <div class="reihe">
+          <button type="button" id="tisch-mischen">Neu mischen</button>
+          <button type="button" id="tisch-speichern">Als Bild speichern</button>
+        </div>
+        <p class="hinweis">Gezeigt werden nur eingebuchte Kronkorken, leere Kreise sind freie Plätze. Tippe einen Kronkorken an, um ihn groß zu sehen.</p>
+      </form>
+    </main>
   </div>
 
   <footer>Für die Entwicklung dieser App mussten zahlreiche Biere verkostet werden, selbstverständlich nur der Kronkorken wegen. Einzig nüchterner Beteiligter war die KI.<br>Etwaige Fehler bitten wir daher zu verzeihen. Prost! 🍻</footer>
@@ -111,6 +154,7 @@
       <p class="fehler" id="detail-fehler" role="alert"></p>
       <button type="button" id="detail-einbuchen" class="haupt">Einbuchen</button>
       <button id="detail-speichern">Speichern</button>
+      <button type="button" id="detail-tauschen">Foto austauschen</button>
       <div class="reihe">
         <button type="button" id="detail-schliessen">Schließen</button>
         <button type="button" id="detail-loeschen" class="gefahr">Löschen</button>
