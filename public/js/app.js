@@ -264,8 +264,11 @@ function detailOeffnen(cap) {
   $('detail-datum').textContent =
     `Erfasst am ${datum}${cap.erfasst_von ? ` von ${cap.erfasst_von}` : ''}${cap.zu_pruefen ? ', zu prüfen' : ''}`;
   $('detail-einbuchen').hidden = !(ich.admin && cap.zu_pruefen);
-  $('detail-speichern').hidden = $('detail-loeschen').hidden = !darfAendern(cap);
-  $('detail-form').elements.notiz.readOnly = !darfAendern(cap);
+  // Ohne Änderungsrecht reiner Text statt Eingabefeld.
+  const aenderbar = darfAendern(cap);
+  $('detail-brauerei').hidden = aenderbar;
+  $('detail-brauerei').textContent = `Brauerei: ${cap.notiz || 'nicht angegeben'}`;
+  $('detail-eingabe').hidden = $('detail-speichern').hidden = $('detail-loeschen').hidden = !aenderbar;
   $('detail-form').elements.notiz.value = cap.notiz;
   $('detail-fehler').textContent = '';
   $('detail').showModal();

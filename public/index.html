@@ -62,7 +62,7 @@
         </div>
         <ol id="treffer"></ol>
         <form id="speichern-form">
-          <label>Notiz <input name="notiz" maxlength="500" placeholder="z. B. Brauerei, Fundort"></label>
+          <label>Brauerei <input name="notiz" maxlength="500"></label>
           <button id="speichern" class="haupt">Neu, in die Sammlung</button>
           <button type="button" id="verwerfen">Verwerfen</button>
         </form>
@@ -99,17 +99,18 @@
     </main>
   </div>
 
-  <footer>Für die Entwicklung dieser App mussten zahlreiche Biere verkostet werden, selbstverständlich nur der Kronkorken wegen. Einzig nüchterner Beteiligter war die KI. Etwaige Fehler bitten wir daher zu verzeihen. Prost! 🍻</footer>
+  <footer>Für die Entwicklung dieser App mussten zahlreiche Biere verkostet werden, selbstverständlich nur der Kronkorken wegen. Einzig nüchterner Beteiligter war die KI.<br>Etwaige Fehler bitten wir daher zu verzeihen. Prost! 🍻</footer>
 
   <dialog id="detail">
     <form id="detail-form">
       <h2 id="detail-titel"></h2>
       <img id="detail-foto" alt="">
       <p id="detail-datum" class="hinweis"></p>
-      <label>Notiz <input name="notiz" maxlength="500"></label>
+      <p id="detail-brauerei"></p>
+      <label id="detail-eingabe">Brauerei <input name="notiz" maxlength="500"></label>
       <p class="fehler" id="detail-fehler" role="alert"></p>
       <button type="button" id="detail-einbuchen" class="haupt">Einbuchen</button>
-      <button id="detail-speichern">Notiz speichern</button>
+      <button id="detail-speichern">Speichern</button>
       <div class="reihe">
         <button type="button" id="detail-schliessen">Schließen</button>
         <button type="button" id="detail-loeschen" class="gefahr">Löschen</button>

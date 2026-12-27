@@ -237,7 +237,7 @@ final class CapStore
         // Zeichen statt Bytes zählen, ohne mbstring vorauszusetzen; false bei ungültigem UTF-8.
         $laenge = preg_match_all('/./us', $notiz);
         if ($laenge === false || $laenge > 500) {
-            throw new ApiException(400, 'Die Notiz ist ungültig oder länger als 500 Zeichen.');
+            throw new ApiException(400, 'Der Name der Brauerei ist ungültig oder länger als 500 Zeichen.');
         }
         return $notiz;
     }
