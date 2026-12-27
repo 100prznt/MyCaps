@@ -16,4 +16,6 @@ for (const endung of ['mjs', 'wasm']) {
   const datei = `ort-wasm-simd-threaded.asyncify.${endung}`;
   copyFileSync(join(ort, datei), join(ziel, datei));
 }
+// Die App zeigt das Changelog an, gepflegt wird es nur im Projektverzeichnis.
+copyFileSync(join(modules, '..', 'CHANGELOG.md'), join(ziel, 'CHANGELOG.md'));
 console.log(`Bibliotheken nach ${ziel} kopiert.`);

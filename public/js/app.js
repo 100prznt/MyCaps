@@ -1,5 +1,6 @@
 import * as api from './api.js';
 import { Aufnahme } from './aufnahme.js';
+import { changelogLesen } from './changelog.js';
 import { alleDrehungen, fingerabdruck, ladefortschritt, vorbereiten } from './erkennung.js';
 import { MODELL_KENNUNG } from './modell.js';
 import { Tischplaner } from './tischplaner.js';
@@ -485,6 +486,26 @@ $('backup').addEventListener('click', async () => {
     melden(fehler.message, true);
   }
 });
+
+// ---------- Neuerungen ----------
+
+$('version').addEventListener('click', async () => {
+  $('neuerungen-liste').textContent = 'Wird geladen …';
+  $('neuerungen').showModal();
+  try {
+    const antwort = await fetch('vendor/CHANGELOG.md', { cache: 'no-cache' });
+    if (!antwort.ok) throw new Error(`Status ${antwort.status}`);
+    $('neuerungen-liste').replaceChildren(
+      ...changelogLesen(await antwort.text()).flatMap(({ version, datum, punkte }) => [
+        element('h3', { textContent: `${version} · ${datum}` }),
+        element('ul', {}, ...punkte.map((punkt) => element('li', { textContent: punkt }))),
+      ]),
+    );
+  } catch {
+    $('neuerungen-liste').textContent = 'Die Neuerungen lassen sich gerade nicht laden.';
+  }
+});
+$('neuerungen-schliessen').addEventListener('click', () => $('neuerungen').close());
 
 // ---------- Anmeldung und Start ----------
 
