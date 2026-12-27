@@ -4,6 +4,10 @@ Die Version steht auch in der Fußzeile der App und in `package.json`.
 Die App zeigt diese Datei an, deshalb Überschriften und Punkte in genau dieser Form schreiben.
 Aufbau: Hauptversion.Neue Funktionen.Kleine Änderungen und Korrekturen
 
+## 1.8.1 – 2026-12-27
+
+- Einladungstext erklärt, dass neue Scans erst nach der Übergabe bestätigt werden
+
 ## 1.8.0 – 2026-12-27
 
 - Neuer Tab „Ich“: Freunde sehen, wie viele Kronkorken sie gescannt haben und wie viele bestätigt sind
