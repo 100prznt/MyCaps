@@ -30,9 +30,11 @@ Das Deployment rührt `config/config.php`, `storage/fotos/` und `storage/session
 
 ## Freunde
 
-Unter *Sammlung → Freunde* legt der Admin (aus `config/config.php`) Zugänge an, das Passwort erzeugt die App.
+Unter *Ich → Freunde* legt der Admin (aus `config/config.php`) Zugänge an, das Passwort erzeugt die App.
 Freunde sehen die ganze Sammlung. Was sie neu erfassen, ist „zu prüfen“ und zählt erst nach dem Einbuchen durch den Admin zum Ziel.
 Eigene Einträge können sie bis dahin ändern oder löschen.
+Bei allen anderen können sie eine andere Brauerei vorschlagen. Der bisherige Name gilt, bis der Admin den Vorschlag in der Sammlung übernimmt.
+Unter *Ich* sehen sie ihre Statistik und können ihr Passwort ändern. Die Statistik aller zeigt *Ich* beim Admin.
 
 Datenbanken älterer Versionen erweitert die App beim ersten Aufruf selbst.
 
@@ -43,7 +45,7 @@ Die Maße merkt sich das jeweilige Gerät. Die Vorschaubilder in `storage/vorsch
 
 ## Backup und Wiederherstellung
 
-*Sammlung → Backup herunterladen* liefert ein ZIP mit allen Fotos und `caps.sql`. Zum Wiederherstellen:
+*Ich → Backup herunterladen* liefert ein ZIP mit allen Fotos und `caps.sql`. Zum Wiederherstellen:
 
 1. `caps.sql` importieren, z. B. mit phpMyAdmin. Die Tabelle `caps` muss dabei leer sein oder fehlen.
 2. Den Inhalt von `fotos/` nach `storage/fotos/` auf den Server laden.

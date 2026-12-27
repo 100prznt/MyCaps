@@ -9,7 +9,9 @@ CREATE TABLE IF NOT EXISTS caps (
     vektor       BLOB         NOT NULL COMMENT 'Float32, Little Endian, auf Laenge 1 normiert',
     erstellt_am  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     zu_pruefen   TINYINT(1)   NOT NULL DEFAULT 0 COMMENT '1 = von einem Freund erfasst, noch nicht eingebucht',
-    erfasst_von  VARCHAR(50)  NOT NULL DEFAULT '' COMMENT 'Name des Freundes, leer = Admin'
+    erfasst_von  VARCHAR(50)  NOT NULL DEFAULT '' COMMENT 'Name des Freundes, leer = Admin',
+    vorschlag    VARCHAR(500) NOT NULL DEFAULT '' COMMENT 'Von einem Freund vorgeschlagener neuer Inhalt fuer notiz, leer = keiner',
+    vorschlag_von VARCHAR(50) NOT NULL DEFAULT ''
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Zugaenge der Freunde. Der Admin steht in config/config.php.

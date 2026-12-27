@@ -34,8 +34,12 @@ async function anfrage(aktion, { id, daten } = {}) {
 
 export const status = () => anfrage('status');
 export const anmelden = (user, passwort) => anfrage('anmelden', { daten: { user, passwort } });
+export const passwortAendern = (passwort) => anfrage('passwort', { daten: { passwort } });
 export const abmelden = () => anfrage('abmelden', { daten: {} });
 export const notizAendern = (id, notiz) => anfrage('notiz', { id, daten: { notiz } });
+export const vorschlagen = (id, name) => anfrage('vorschlag', { id, daten: { name } });
+export const vorschlagEntscheiden = (cap, annehmen) =>
+  anfrage(annehmen ? 'vorschlag-annehmen' : 'vorschlag-ablehnen', { id: cap.id, daten: { name: cap.vorschlag } });
 export const loeschen = (id) => anfrage('loeschen', { id, daten: {} });
 export const einbuchen = (id) => anfrage('einbuchen', { id, daten: {} });
 export const freunde = async () => (await anfrage('freunde')).freunde;

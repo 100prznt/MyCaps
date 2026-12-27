@@ -3,6 +3,7 @@ import { Aufnahme } from './aufnahme.js';
 import { changelogLesen } from './changelog.js';
 import { alleDrehungen, fingerabdruck, ladefortschritt, vorbereiten } from './erkennung.js';
 import { MODELL_KENNUNG } from './modell.js';
+import { statistik } from './statistik.js';
 import { Tischplaner } from './tischplaner.js';
 import { aehnlichste } from './vergleich.js';
 
@@ -17,6 +18,7 @@ const planer = new Tischplaner({
 });
 
 let caps = [];
+let freundeNamen = [];
 let ziel = 500;
 let ich = { name: '', admin: false };
 let ansicht = 'pruefen';
@@ -61,7 +63,12 @@ function sammlungZeigen() {
   const eingebucht = caps.filter((cap) => !cap.zu_pruefen);
   const offen = caps.filter((cap) => cap.zu_pruefen);
   $('anzahl').textContent = eingebucht.length;
-  $('offen-anzahl').textContent = offen.length ? `+ ${offen.length} zu prüfen` : '';
+  const vorschlaege = caps.filter((cap) => cap.vorschlag);
+  $('offen-anzahl').textContent = [
+    offen.length ? `+ ${offen.length} zu prüfen` : '',
+    vorschlaege.length ? `${vorschlaege.length} ${vorschlaege.length === 1 ? 'Namensänderung' : 'Namensänderungen'}` : '',
+  ].filter(Boolean).join(', ');
+  vorschlaegeZeigen(vorschlaege);
   $('ziel').textContent = ziel;
   $('zaehler').max = ziel;
   $('zaehler').value = Math.min(eingebucht.length, ziel);
@@ -82,12 +89,49 @@ function sammlungZeigen() {
   );
 
   if (ansicht === 'tisch') planer.zeigen(caps, ziel);
+  statistikZeigen();
 
   const veraltet = caps.filter((cap) => cap.modell !== MODELL_KENNUNG).length;
   $('veraltet').hidden = veraltet === 0 || !ich.admin;
   if (!rechnetNeu) {
     $('veraltet-text').textContent = `${veraltet} Kronkorken wurden mit einem anderen Modell erfasst und fehlen deshalb in der Dublettensuche.`;
   }
+}
+
+function vorschlaegeZeigen(vorschlaege) {
+  $('vorschlaege').hidden = vorschlaege.length === 0;
+  $('vorschlaege-titel').textContent = `Namensänderungen zu prüfen (${vorschlaege.length})`;
+  $('vorschlaege-liste').replaceChildren(
+    ...vorschlaege.map((cap) => {
+      const bild = korkenbild(cap);
+      bild.addEventListener('click', () => detailOeffnen(cap));
+      const text = element(
+        'span',
+        {},
+        element('small', { className: 'hinweis', textContent: `${cap.notiz || 'nicht angegeben'} →` }),
+        element('br'),
+        cap.vorschlag,
+        element('br'),
+        element('small', { className: 'hinweis', textContent: `Vorschlag von ${cap.vorschlag_von === ich.name ? 'dir' : cap.vorschlag_von}` }),
+      );
+      if (!ich.admin) return element('li', {}, bild, text);
+      const knopf = (textContent, annehmen) =>
+        element('button', { textContent, onclick: (e) => vorschlagEntscheiden(cap, annehmen, e.target.parentElement) });
+      return element('li', {}, bild, text, element('div', { className: 'knoepfe' }, knopf('Übernehmen', true), knopf('Ablehnen', false)));
+    }),
+  );
+}
+
+async function vorschlagEntscheiden(cap, annehmen, knoepfe) {
+  for (const knopf of knoepfe.children) knopf.disabled = true;
+  try {
+    await api.vorschlagEntscheiden(cap, annehmen);
+    melden('');
+  } catch (fehler) {
+    melden(fehler.message, true);
+  }
+  // Auch nach einem Fehler neu laden: Meist hat sich der Vorschlag geändert.
+  sammlungLaden().catch((fehler) => melden(fehler.message, true));
 }
 
 function ansichtWechseln(name) {
@@ -99,13 +143,20 @@ function ansichtWechseln(name) {
   $('pruefen').hidden = name !== 'pruefen';
   $('sammlung').hidden = name !== 'sammlung';
   $('tisch').hidden = name !== 'tisch';
+  $('ich').hidden = name !== 'ich';
   melden('');
   kameraAbgleichen();
   if (name === 'sammlung') {
     sammlungLaden().catch((f) => melden(f.message, true));
+  }
+  if (name === 'ich') {
+    sammlungLaden().catch((f) => melden(f.message, true));
     if (ich.admin) freundeLaden().catch((f) => melden(f.message, true));
   } else {
+    // Klartext-Passwörter nicht stehen lassen.
     $('zugang').hidden = true;
+    $('passwort-form').reset();
+    $('passwort-fehler').textContent = '';
   }
   if (name === 'tisch') {
     planer.zeigen(caps, ziel);
@@ -338,20 +389,38 @@ function detailOeffnen(cap) {
   $('detail-datum').textContent =
     `Erfasst am ${datum}${cap.erfasst_von ? ` von ${cap.erfasst_von}` : ''}${cap.zu_pruefen ? ', zu prüfen' : ''}`;
   $('detail-einbuchen').hidden = !(ich.admin && cap.zu_pruefen);
-  // Ohne Änderungsrecht reiner Text statt Eingabefeld.
-  const aenderbar = darfAendern(cap);
-  $('detail-brauerei').hidden = aenderbar;
+  $('detail-loeschen').hidden = $('detail-tauschen').hidden = !darfAendern(cap);
   $('detail-brauerei').textContent = `Brauerei: ${cap.notiz || 'nicht angegeben'}`;
-  $('detail-eingabe').hidden = $('detail-speichern').hidden = $('detail-loeschen').hidden = $('detail-tauschen').hidden = !aenderbar;
-  $('detail-form').elements.notiz.value = cap.notiz;
+  $('detail-vorschlag').textContent = cap.vorschlag
+    ? `${cap.vorschlag_von === ich.name ? 'Dein Vorschlag' : `Vorschlag von ${cap.vorschlag_von}`}: ${cap.vorschlag} (zu prüfen)`
+    : '';
+  $('detail-vorschlag').hidden = !cap.vorschlag;
+  $('detail-entscheiden').hidden = !(ich.admin && cap.vorschlag);
   $('detail-fehler').textContent = '';
+  detailEingabe(darfAendern(cap));
   $('detail').showModal();
 }
 
-async function detailAktion(aktion) {
+/** Eingabefeld nur zeigen, wenn wirklich etwas eingegeben werden soll, sonst reiner Text. */
+function detailEingabe(offen) {
+  const cap = detailCap;
+  const direkt = darfAendern(cap);
+  const eigenerVorschlag = Boolean(cap.vorschlag) && cap.vorschlag_von === ich.name;
+  $('detail-brauerei').hidden = direkt;
+  $('detail-eingabe').hidden = $('detail-speichern').hidden = !offen;
+  $('detail-form').elements.notiz.value = !direkt && eigenerVorschlag ? cap.vorschlag : cap.notiz;
+  $('detail-form').elements.notiz.required = !direkt;
+  $('detail-speichern').textContent = direkt ? 'Speichern' : 'Änderung vorschlagen';
+  $('detail-korrigieren').hidden = direkt || offen || (Boolean(cap.vorschlag) && !eigenerVorschlag);
+  $('detail-korrigieren').textContent = eigenerVorschlag ? 'Vorschlag ändern' : 'Brauerei korrigieren';
+  $('detail-zurueckziehen').hidden = direkt || offen || !eigenerVorschlag;
+}
+
+async function detailAktion(aktion, erfolg = '') {
   try {
     await aktion();
     $('detail').close();
+    if (erfolg) melden(erfolg);
     await sammlungLaden();
   } catch (fehler) {
     if ($('detail').open) $('detail-fehler').textContent = fehler.message;
@@ -362,12 +431,21 @@ async function detailAktion(aktion) {
 $('detail-einbuchen').addEventListener('click', () => detailAktion(() => api.einbuchen(detailCap.id)));
 $('detail-form').addEventListener('submit', (e) => {
   e.preventDefault();
-  if (!darfAendern(detailCap)) return;
-  detailAktion(() => api.notizAendern(detailCap.id, e.target.elements.notiz.value));
+  if ($('detail-eingabe').hidden) return;
+  const name = e.target.elements.notiz.value.trim();
+  if (darfAendern(detailCap)) detailAktion(() => api.notizAendern(detailCap.id, name));
+  else if (name) detailAktion(() => api.vorschlagen(detailCap.id, name), 'Vorschlag gespeichert. Er gilt, sobald er geprüft und übernommen ist.');
 });
 $('detail-loeschen').addEventListener('click', () => {
   if (confirm(`Nr. ${detailCap.id} mit Foto endgültig löschen?`)) detailAktion(() => api.loeschen(detailCap.id));
 });
+$('detail-korrigieren').addEventListener('click', () => {
+  detailEingabe(true);
+  $('detail-form').elements.notiz.select();
+});
+$('detail-zurueckziehen').addEventListener('click', () => detailAktion(() => api.vorschlagen(detailCap.id, '')));
+$('detail-annehmen').addEventListener('click', () => detailAktion(() => api.vorschlagEntscheiden(detailCap, true)));
+$('detail-ablehnen').addEventListener('click', () => detailAktion(() => api.vorschlagEntscheiden(detailCap, false)));
 $('detail-schliessen').addEventListener('click', () => $('detail').close());
 
 $('neu-berechnen').addEventListener('click', async () => {
@@ -403,10 +481,53 @@ $('tisch-speichern').addEventListener('click', async () => {
   setTimeout(() => URL.revokeObjectURL(url), 60000);
 });
 
+// ---------- Ich ----------
+
+function statistikZeigen() {
+  if (!ich.admin) {
+    const eigene = statistik(caps).find((zeile) => zeile.name === ich.name);
+    $('ich-gescannt').textContent = eigene?.gescannt ?? 0;
+    $('ich-bestaetigt').textContent = eigene?.bestaetigt ?? 0;
+    $('ich-offen').textContent = eigene?.offen ?? 0;
+    return;
+  }
+  $('statistik-zeilen').replaceChildren(
+    ...statistik(caps, freundeNamen).map((zeile) =>
+      element(
+        'tr',
+        {},
+        element('th', { scope: 'row', textContent: zeile.name || ich.name }),
+        ...[zeile.gescannt, zeile.bestaetigt, zeile.offen].map((zahl) => element('td', { textContent: zahl })),
+      ),
+    ),
+  );
+}
+
+$('passwort-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const formular = e.target;
+  const { passwort, wiederholung } = formular.elements;
+  $('passwort-fehler').textContent = '';
+  if (passwort.value !== wiederholung.value) {
+    $('passwort-fehler').textContent = 'Die beiden Eingaben stimmen nicht überein.';
+    return;
+  }
+  try {
+    await api.passwortAendern(passwort.value);
+    formular.reset();
+    melden('Passwort geändert. Andere Geräte müssen sich neu anmelden.');
+    window.scrollTo(0, 0);
+  } catch (fehler) {
+    $('passwort-fehler').textContent = fehler.message;
+  }
+});
+
 // ---------- Freunde (nur Admin) ----------
 
 async function freundeLaden() {
   const freunde = await api.freunde();
+  freundeNamen = freunde.map(({ name }) => name);
+  statistikZeigen();
   $('freunde-liste').replaceChildren(
     ...freunde.map(({ name }) =>
       element(
@@ -519,11 +640,13 @@ function anmeldungZeigen() {
 async function appStarten(zustand) {
   ich = { name: zustand.name, admin: zustand.admin };
   ziel = zustand.ziel;
-  $('freunde').hidden = $('backup-bereich').hidden = !ich.admin;
+  $('ich-name').textContent = `Hallo ${ich.name}!`;
+  $('alle-statistik').hidden = $('freunde').hidden = $('backup-bereich').hidden = !ich.admin;
+  $('ich-statistik').hidden = $('passwort-form').hidden = ich.admin;
+  $('passwort-form').elements.username.value = $('passwort-form').elements.username.defaultValue = ich.name;
   $('speichern').textContent = ich.admin ? 'Neu, in die Sammlung' : 'Neu, zum Prüfen eintragen';
-  $('abmelden').textContent = `${ich.name} abmelden`;
   await sammlungLaden();
-  if (ich.admin && ansicht === 'sammlung') freundeLaden().catch((f) => melden(f.message, true));
+  if (ich.admin && ansicht === 'ich') freundeLaden().catch((f) => melden(f.message, true));
   $('login').hidden = true;
   $('app').hidden = false;
   kameraAbgleichen();

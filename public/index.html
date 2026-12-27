@@ -28,9 +28,10 @@
       <p><strong id="anzahl">0</strong> von <span id="ziel">500</span> <small id="offen-anzahl"></small></p>
       <progress id="zaehler" value="0" max="500" aria-label="Fortschritt der Sammlung"></progress>
       <nav>
-        <button data-ansicht="pruefen" aria-current="page">Prüfen</button>
+        <button data-ansicht="pruefen" aria-current="page">Scannen</button>
         <button data-ansicht="sammlung">Sammlung</button>
         <button data-ansicht="tisch">Tisch</button>
+        <button data-ansicht="ich">Ich</button>
       </nav>
     </header>
 
@@ -65,7 +66,7 @@
             <progress id="fortschritt" max="1" aria-labelledby="fortschritt-text"></progress>
           </div>
         </div>
-        <ol id="treffer"></ol>
+        <ol id="treffer" class="trefferliste"></ol>
         <form id="speichern-form">
           <div class="eingabe">
             <label>Brauerei <input name="notiz" maxlength="500"></label>
@@ -86,28 +87,13 @@
         <p id="veraltet-text"></p>
         <button id="neu-berechnen">Neu berechnen</button>
       </div>
-      <p id="leer" hidden>Noch keine Kronkorken erfasst. Unter „Prüfen“ nimmst du den ersten auf.</p>
+      <p id="leer" hidden>Noch keine Kronkorken erfasst. Unter „Scannen“ nimmst du den ersten auf.</p>
+      <section id="vorschlaege" hidden>
+        <h2 id="vorschlaege-titel"></h2>
+        <ul id="vorschlaege-liste" class="trefferliste"></ul>
+      </section>
       <div id="offen"></div>
       <ul id="raster" class="raster"></ul>
-      <section id="freunde" hidden>
-        <h2>Freunde</h2>
-        <p class="hinweis">Freunde vergleichen mit der ganzen Sammlung. Was sie neu erfassen, bleibt „zu prüfen“, bis du es einbuchst.</p>
-        <ul id="freunde-liste"></ul>
-        <form id="freund-form">
-          <label>Name <input name="name" maxlength="50" autocomplete="off" required></label>
-          <button>Zugang anlegen</button>
-        </form>
-        <div id="zugang" role="status" hidden>
-          <p id="zugang-text"></p>
-          <p class="hinweis">Das Passwort wird nur jetzt angezeigt.</p>
-          <button id="zugang-kopieren">Zugangsdaten kopieren</button>
-        </div>
-      </section>
-      <section id="backup-bereich" hidden>
-        <p class="hinweis">Das Backup enthält alle Fotos und die Datenbank als ZIP.</p>
-        <button id="backup">Backup herunterladen</button>
-      </section>
-      <button id="abmelden">Abmelden</button>
     </main>
 
     <main id="tisch" hidden>
@@ -143,9 +129,53 @@
         <p class="hinweis">Gezeigt werden nur eingebuchte Kronkorken, leere Kreise sind freie Plätze. Tippe einen Kronkorken an, um ihn groß zu sehen.</p>
       </form>
     </main>
+
+    <main id="ich" hidden>
+      <h2 id="ich-name"></h2>
+      <dl id="ich-statistik" hidden>
+        <div><dt>Gescannt</dt><dd id="ich-gescannt"></dd></div>
+        <div><dt>Bestätigt</dt><dd id="ich-bestaetigt"></dd></div>
+        <div><dt>Zu prüfen</dt><dd id="ich-offen"></dd></div>
+      </dl>
+      <form id="passwort-form" hidden>
+        <h2>Passwort ändern</h2>
+        <input name="username" autocomplete="username" hidden>
+        <label>Neues Passwort (mindestens 7 Zeichen) <input name="passwort" type="password" autocomplete="new-password" minlength="7" maxlength="72" required></label>
+        <label>Neues Passwort wiederholen <input name="wiederholung" type="password" autocomplete="new-password" required></label>
+        <p class="fehler" id="passwort-fehler" role="alert"></p>
+        <button>Passwort ändern</button>
+      </form>
+      <section id="alle-statistik" hidden>
+        <h2>Statistik</h2>
+        <table>
+          <thead><tr><th scope="col">Name</th><th scope="col">Gescannt</th><th scope="col">Bestätigt</th><th scope="col">Zu prüfen</th></tr></thead>
+          <tbody id="statistik-zeilen"></tbody>
+        </table>
+      </section>
+      <section id="freunde" hidden>
+        <h2>Freunde</h2>
+        <p class="hinweis">Freunde vergleichen mit der ganzen Sammlung. Was sie neu erfassen, bleibt „zu prüfen“, bis du es einbuchst.</p>
+        <ul id="freunde-liste"></ul>
+        <form id="freund-form">
+          <label>Name <input name="name" maxlength="50" autocomplete="off" required></label>
+          <button>Zugang anlegen</button>
+        </form>
+        <div id="zugang" role="status" hidden>
+          <p id="zugang-text"></p>
+          <p class="hinweis">Das Passwort wird nur jetzt angezeigt.</p>
+          <button id="zugang-kopieren">Zugangsdaten kopieren</button>
+        </div>
+      </section>
+      <section id="backup-bereich" hidden>
+        <h2>Backup</h2>
+        <p class="hinweis">Das Backup enthält alle Fotos und die Datenbank als ZIP.</p>
+        <button id="backup">Backup herunterladen</button>
+      </section>
+      <button id="abmelden">Abmelden</button>
+    </main>
   </div>
 
-  <footer>Für die Entwicklung dieser App mussten zahlreiche Biere verkostet werden, selbstverständlich nur der Kronkorken wegen. Einzig nüchterner Beteiligter war die KI.<br>Etwaige Fehler bitten wir daher zu verzeihen. Prost! 🍻<button id="version">Version 1.7.0</button></footer>
+  <footer>Für die Entwicklung dieser App mussten zahlreiche Biere verkostet werden, selbstverständlich nur der Kronkorken wegen. Einzig nüchterner Beteiligter war die KI.<br>Etwaige Fehler bitten wir daher zu verzeihen. Prost! 🍻<button id="version">Version 1.8.0</button></footer>
 
   <dialog id="neuerungen" aria-labelledby="neuerungen-titel">
     <h2 id="neuerungen-titel">Neuerungen</h2>
@@ -159,10 +189,17 @@
       <img id="detail-foto" alt="">
       <p id="detail-datum" class="hinweis"></p>
       <p id="detail-brauerei"></p>
+      <p id="detail-vorschlag" class="hinweis"></p>
+      <div id="detail-entscheiden" class="reihe">
+        <button type="button" id="detail-annehmen">Übernehmen</button>
+        <button type="button" id="detail-ablehnen">Ablehnen</button>
+      </div>
       <label id="detail-eingabe">Brauerei <input name="notiz" maxlength="500"></label>
       <p class="fehler" id="detail-fehler" role="alert"></p>
       <button type="button" id="detail-einbuchen" class="haupt">Einbuchen</button>
       <button id="detail-speichern">Speichern</button>
+      <button type="button" id="detail-korrigieren"></button>
+      <button type="button" id="detail-zurueckziehen">Vorschlag zurückziehen</button>
       <button type="button" id="detail-tauschen">Foto austauschen</button>
       <div class="reihe">
         <button type="button" id="detail-schliessen">Schließen</button>
