@@ -62,6 +62,9 @@ final class Migration
                 );
                 $db->exec('ALTER TABLE nutzer ADD COLUMN zuletzt_gemeldet DATETIME NULL');
             }
+            if (!self::hatSpalte($db, 'nutzer', 'vorschlag_gemeldet')) {
+                $db->exec('ALTER TABLE nutzer ADD COLUMN vorschlag_gemeldet DATETIME NULL');
+            }
         } finally {
             $db->query("SELECT RELEASE_LOCK('mycaps_migration')")->fetchAll();
         }
@@ -70,7 +73,7 @@ final class Migration
     /** Prüft je Tabelle die zuletzt eingeführte Spalte, weil ein Backup nur caps zurücksetzt. */
     private static function aktuell(PDO $db): bool
     {
-        return self::hatSpalte($db, 'caps', 'vorschlag_von') && self::hatSpalte($db, 'nutzer', 'zuletzt_gemeldet');
+        return self::hatSpalte($db, 'caps', 'vorschlag_von') && self::hatSpalte($db, 'nutzer', 'vorschlag_gemeldet');
     }
 
     private static function hatSpalte(PDO $db, string $tabelle, string $name): bool

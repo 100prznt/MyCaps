@@ -4,6 +4,10 @@ Die Version steht auch in der Fußzeile der App und in `package.json`.
 Die App zeigt diese Datei an, deshalb Überschriften und Punkte in genau dieser Form schreiben.
 Aufbau: Hauptversion.Neue Funktionen.Kleine Änderungen und Korrekturen
 
+## 1.13.0 – 2026-12-28
+
+- Benachrichtigung auch bei neuen Namensvorschlägen von Freunden
+
 ## 1.12.0 – 2026-12-28
 
 - Benachrichtigung aufs Handy, wenn ein Freund einen neuen Kronkorken scannt (nur Admin, einschaltbar unter „Ich“)

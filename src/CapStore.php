@@ -152,8 +152,11 @@ final class CapStore
         }
     }
 
-    /** Freunde schlagen einen neuen Namen vor; ein leerer Name zieht den eigenen Vorschlag zurück. */
-    public function vorschlagen(Nutzer $nutzer, int $id, string $name): void
+    /**
+     * Freunde schlagen einen neuen Namen vor; ein leerer Name zieht den eigenen Vorschlag zurück.
+     * Liefert ['bisher' => ..., 'vorschlag' => ...] oder null, wenn nichts Neues zu prüfen ist.
+     */
+    public function vorschlagen(Nutzer $nutzer, int $id, string $name): ?array
     {
         $zeile = $this->zeile($id);
         $name = $this->pruefeNotiz($name);
@@ -167,6 +170,7 @@ final class CapStore
             throw new ApiException(400, 'Die Brauerei heißt schon so.');
         }
         $this->vorschlagSetzen($id, $name, $name === '' ? '' : $nutzer->name);
+        return $name === '' || $name === $zeile['vorschlag'] ? null : ['bisher' => $zeile['notiz'], 'vorschlag' => $name];
     }
 
     /** $gesehen ist der angezeigte Vorschlag, damit nie ein inzwischen geänderter übernommen wird. */

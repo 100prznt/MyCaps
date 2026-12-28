@@ -65,28 +65,49 @@ final class WebPush
         $this->entfernen(hash('sha256', $endpunkt));
     }
 
-    /** Meldet den ersten Scan eines Freundes, danach ist für diesen Freund eine Weile Ruhe. */
+    /** Meldet den ersten Scan eines Freundes, danach ist für dessen Scans eine Weile Ruhe. */
     public function neuerScan(string $freund, string $brauerei): void
     {
-        if ((int) $this->db->query('SELECT COUNT(*) FROM push_abos')->fetchColumn() === 0) {
-            return;
-        }
-        // Prüfen und Merken in einem Schritt, damit zwei gleichzeitige Scans nur eine Nachricht auslösen.
-        $stmt = $this->db->prepare(
-            'UPDATE nutzer SET zuletzt_gemeldet = NOW()
-             WHERE name = ? AND (zuletzt_gemeldet IS NULL OR zuletzt_gemeldet <= NOW() - INTERVAL ' . self::RUHE_MINUTEN . ' MINUTE)'
-        );
-        $stmt->execute([$freund]);
-        if ($stmt->rowCount() === 0) {
+        if (!$this->faellig($freund, 'zuletzt_gemeldet')) {
             return;
         }
         $offen = (int) $this->db->query('SELECT COUNT(*) FROM caps WHERE zu_pruefen = 1')->fetchColumn();
-        // Auf 100 Zeichen kürzen, ohne mbstring vorauszusetzen.
-        $brauerei = preg_match('/^.{0,100}/us', $brauerei, $m) === 1 ? $m[0] : '';
         $this->senden(
             $freund . ' hat einen neuen Cap gescannt',
-            ($brauerei === '' ? '' : $brauerei . ' · ') . $offen . ' zu prüfen'
+            ($brauerei === '' ? '' : self::kurz($brauerei) . ' · ') . $offen . ' zu prüfen'
         );
+    }
+
+    /** Wie neuerScan, mit eigener Ruhezeit, damit ein Scan den Vorschlag nicht verschluckt. */
+    public function neuerVorschlag(string $freund, string $bisher, string $vorschlag): void
+    {
+        if ($this->faellig($freund, 'vorschlag_gemeldet')) {
+            $this->senden(
+                $freund . ' schlägt einen neuen Namen vor',
+                ($bisher === '' ? 'Ohne Namen' : self::kurz($bisher)) . ' → ' . self::kurz($vorschlag)
+            );
+        }
+    }
+
+    /** Gibt es Geräte und ist die Ruhezeit vorbei? Startet sie dann neu. $spalte steht in der Tabelle nutzer. */
+    private function faellig(string $freund, string $spalte): bool
+    {
+        if ((int) $this->db->query('SELECT COUNT(*) FROM push_abos')->fetchColumn() === 0) {
+            return false;
+        }
+        // Prüfen und Merken in einem Schritt, damit zwei gleichzeitige Anfragen nur eine Nachricht auslösen.
+        $stmt = $this->db->prepare(
+            "UPDATE nutzer SET $spalte = NOW()
+             WHERE name = ? AND ($spalte IS NULL OR $spalte <= NOW() - INTERVAL " . self::RUHE_MINUTEN . ' MINUTE)'
+        );
+        $stmt->execute([$freund]);
+        return $stmt->rowCount() > 0;
+    }
+
+    /** Auf 100 Zeichen kürzen, ohne mbstring vorauszusetzen. */
+    private static function kurz(string $text): string
+    {
+        return preg_match('/^.{0,100}/us', $text, $m) === 1 ? $m[0] : '';
     }
 
     /** Schickt an alle Geräte und liefert ['zugestellt' => n, 'fehler' => [Beschreibungen]]. */
