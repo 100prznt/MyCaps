@@ -3,6 +3,7 @@ DirectoryIndex index.html
 
 AddType text/javascript .js .mjs
 AddType application/wasm .wasm
+AddType application/manifest+json .webmanifest
 
 <IfModule mod_rewrite.c>
     RewriteEngine On

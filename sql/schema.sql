@@ -18,7 +18,23 @@ CREATE TABLE IF NOT EXISTS caps (
 CREATE TABLE IF NOT EXISTS nutzer (
     name          VARCHAR(50)  NOT NULL PRIMARY KEY,
     password_hash VARCHAR(255) NOT NULL,
-    erstellt_am   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP
+    erstellt_am   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    zuletzt_gemeldet DATETIME  NULL COMMENT 'Letzte Push-Nachricht ueber einen Scan dieses Freundes'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Geraete des Admins, die Benachrichtigungen bekommen.
+CREATE TABLE IF NOT EXISTS push_abos (
+    kennung     CHAR(64)      NOT NULL PRIMARY KEY COMMENT 'SHA-256 von endpunkt',
+    endpunkt    VARCHAR(1000) NOT NULL,
+    p256dh      VARCHAR(100)  NOT NULL,
+    auth        VARCHAR(50)   NOT NULL,
+    erneuert_am DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=ascii;
+
+-- Von der App selbst erzeugte Werte, z. B. der private Push-Schluessel.
+CREATE TABLE IF NOT EXISTS einstellungen (
+    name VARCHAR(50) NOT NULL PRIMARY KEY,
+    wert TEXT        NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS login_versuche (

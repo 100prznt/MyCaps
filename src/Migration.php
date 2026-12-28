@@ -22,7 +22,7 @@ final class Migration
             if (self::aktuell($db)) {
                 return;
             }
-            if (!self::hatSpalte($db, 'erfasst_von')) {
+            if (!self::hatSpalte($db, 'caps', 'erfasst_von')) {
                 $db->exec(
                     'CREATE TABLE IF NOT EXISTS nutzer (
                         name          VARCHAR(50)  NOT NULL PRIMARY KEY,
@@ -37,24 +37,46 @@ final class Migration
                         ADD COLUMN erfasst_von VARCHAR(50) NOT NULL DEFAULT ''"
                 );
             }
-            $db->exec(
-                "ALTER TABLE caps
-                    ADD COLUMN vorschlag     VARCHAR(500) NOT NULL DEFAULT '',
-                    ADD COLUMN vorschlag_von VARCHAR(50)  NOT NULL DEFAULT ''"
-            );
+            if (!self::hatSpalte($db, 'caps', 'vorschlag_von')) {
+                $db->exec(
+                    "ALTER TABLE caps
+                        ADD COLUMN vorschlag     VARCHAR(500) NOT NULL DEFAULT '',
+                        ADD COLUMN vorschlag_von VARCHAR(50)  NOT NULL DEFAULT ''"
+                );
+            }
+            if (!self::hatSpalte($db, 'nutzer', 'zuletzt_gemeldet')) {
+                $db->exec(
+                    'CREATE TABLE IF NOT EXISTS push_abos (
+                        kennung     CHAR(64)      NOT NULL PRIMARY KEY,
+                        endpunkt    VARCHAR(1000) NOT NULL,
+                        p256dh      VARCHAR(100)  NOT NULL,
+                        auth        VARCHAR(50)   NOT NULL,
+                        erneuert_am DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP
+                    ) ENGINE=InnoDB DEFAULT CHARSET=ascii'
+                );
+                $db->exec(
+                    'CREATE TABLE IF NOT EXISTS einstellungen (
+                        name VARCHAR(50) NOT NULL PRIMARY KEY,
+                        wert TEXT        NOT NULL
+                    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci'
+                );
+                $db->exec('ALTER TABLE nutzer ADD COLUMN zuletzt_gemeldet DATETIME NULL');
+            }
         } finally {
             $db->query("SELECT RELEASE_LOCK('mycaps_migration')")->fetchAll();
         }
     }
 
-    /** Prüft die zuletzt eingeführte Spalte. */
+    /** Prüft je Tabelle die zuletzt eingeführte Spalte, weil ein Backup nur caps zurücksetzt. */
     private static function aktuell(PDO $db): bool
     {
-        return self::hatSpalte($db, 'vorschlag_von');
+        return self::hatSpalte($db, 'caps', 'vorschlag_von') && self::hatSpalte($db, 'nutzer', 'zuletzt_gemeldet');
     }
 
-    private static function hatSpalte(PDO $db, string $name): bool
+    private static function hatSpalte(PDO $db, string $tabelle, string $name): bool
     {
-        return $db->query("SHOW COLUMNS FROM caps LIKE '" . $name . "'")->fetchAll() !== [];
+        // nutzer fehlt in sehr alten Datenbanken noch ganz.
+        return $db->query("SHOW TABLES LIKE '" . $tabelle . "'")->fetchAll() !== []
+            && $db->query('SHOW COLUMNS FROM ' . $tabelle . " LIKE '" . $name . "'")->fetchAll() !== [];
     }
 }
