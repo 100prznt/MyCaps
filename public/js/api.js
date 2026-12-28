@@ -49,6 +49,7 @@ export const freundLoeschen = (name) => anfrage('freund-loeschen', { daten: { na
 export const fotoUrl = (cap) => `api.php?aktion=foto&id=${cap.id}&v=${cap.foto}`;
 
 export const fotoKleinUrl = (cap) => `${fotoUrl(cap)}&klein=1`;
+export const pushTest = async () => (await anfrage('push-test', { daten: {} })).punkte;
 export const backupUrl = 'api.php?aktion=backup';
 
 export async function sammlung() {
