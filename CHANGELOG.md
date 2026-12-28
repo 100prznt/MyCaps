@@ -4,6 +4,10 @@ Die Version steht auch in der Fußzeile der App und in `package.json`.
 Die App zeigt diese Datei an, deshalb Überschriften und Punkte in genau dieser Form schreiben.
 Aufbau: Hauptversion.Neue Funktionen.Kleine Änderungen und Korrekturen
 
+## 1.11.1 – 2026-12-28
+
+- Die Größenwarnung erkennt zu kleine Kronkorken jetzt auch auf gemustertem Untergrund
+
 ## 1.11.0 – 2026-12-28
 
 - Beim Scannen warnt die App, wenn der Kronkorken den Kreis nicht fast ausfüllt
