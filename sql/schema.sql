@@ -19,7 +19,8 @@ CREATE TABLE IF NOT EXISTS nutzer (
     name          VARCHAR(50)  NOT NULL PRIMARY KEY,
     password_hash VARCHAR(255) NOT NULL,
     erstellt_am   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    zuletzt_gemeldet DATETIME  NULL COMMENT 'Letzte Push-Nachricht ueber einen Scan dieses Freundes'
+    zuletzt_gemeldet DATETIME  NULL COMMENT 'Letzte Push-Nachricht ueber einen Scan dieses Freundes',
+    vorschlag_gemeldet DATETIME NULL COMMENT 'Letzte Push-Nachricht ueber einen Namensvorschlag dieses Freundes'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Geraete des Admins, die Benachrichtigungen bekommen.

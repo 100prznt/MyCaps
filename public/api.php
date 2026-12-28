@@ -25,6 +25,20 @@ require $basis . '/src/ZipStrom.php';
 /** So viele Kronkorken passen auf den Tisch (Vorgaben im Tischplaner). Ein „ziel“ in älteren config.php wird ignoriert. */
 const ZIEL = 493;
 
+/** Benachrichtigt nach der Antwort: Der Freund wartet nicht auf den Push-Dienst, und dessen Fehler betreffen ihn nicht. */
+function melden(callable $senden): void
+{
+    session_write_close();
+    if (function_exists('fastcgi_finish_request')) {
+        fastcgi_finish_request();
+    }
+    try {
+        $senden();
+    } catch (Throwable $e) {
+        error_log('MyCaps: Push: ' . $e->getMessage());
+    }
+}
+
 function antwort(array $daten, int $status = 200, array $header = []): void
 {
     http_response_code($status);
@@ -143,16 +157,9 @@ try {
             $neu = $caps->anlegen($nutzer, $_FILES['foto'] ?? null, feld('vektor'), feld('modell'), feld('notiz'));
             antwort(['cap' => $neu], 201);
             if (!$nutzer->admin) {
-                // Der Freund soll nicht auf den Push-Dienst warten, und dessen Fehler betreffen ihn nicht.
-                session_write_close();
-                if (function_exists('fastcgi_finish_request')) {
-                    fastcgi_finish_request();
-                }
-                try {
+                melden(function () use ($push, $nutzer, $neu) {
                     $push->neuerScan($nutzer->name, $neu['notiz']);
-                } catch (Throwable $e) {
-                    error_log('MyCaps: Push: ' . $e->getMessage());
-                }
+                });
             }
             break;
 
@@ -167,8 +174,13 @@ try {
             break;
 
         case 'POST vorschlag':
-            $caps->vorschlagen($nutzer, $id, feld('name'));
+            $neu = $caps->vorschlagen($nutzer, $id, feld('name'));
             antwort(['ok' => true]);
+            if ($neu !== null) {
+                melden(function () use ($push, $nutzer, $neu) {
+                    $push->neuerVorschlag($nutzer->name, $neu['bisher'], $neu['vorschlag']);
+                });
+            }
             break;
 
         case 'POST vorschlag-annehmen':
