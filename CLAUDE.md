@@ -65,7 +65,7 @@ Zuerst mit 20 bis 30 Stück testen, darunter ein paar sehr ähnliche, bevor die 
 
 ## Entscheidungen
 
-- Webspace mit PHP 7.4 / 8.0: Code muss mit 7.4 laufen (kein `match`, keine Constructor Promotion).
+- Webspace mit PHP 7.4 / 8.0 (am 28.12.2026 lief dort 8.5.14): Code muss mit 7.4 laufen (kein `match`, keine Constructor Promotion).
 - MySQL/MariaDB statt SQLite, Schema in `sql/schema.sql`.
 - Deployment per FTPS nach `https://caps.100prznt.de`, Webroot der Subdomain zeigt auf `public/`.
 - Fotos liegen in `storage/fotos` außerhalb des Webroots und werden nur nach Login über `api.php` ausgeliefert.
@@ -76,6 +76,7 @@ Zuerst mit 20 bis 30 Stück testen, darunter ein paar sehr ähnliche, bevor die 
 - Das Ziel 493 steht als `ZIEL` in `public/api.php` und ergibt sich aus den Vorgaben im Tischplaner (77 cm, Ringe). Nicht in `config.php`, weil das Deployment die nicht ändert.
 - Die Seite `public/stand/` ist öffentlich. Ihre Daten liefert nur `src/Oeffentlich.php`: Zahlen, Namen der fünf besten Freunde und ein Sammelbild mit 64 Pixeln je Kronkorken. Einzelfotos, Brauereien und offene Einträge gehören nicht dorthin.
 - `public/js/groesse.js` prüft vor dem Vergleich, ob der Kronkorken mindestens 80 % der Kreisbreite füllt. Kombiniert Hintergrund- und Kreissuche, kalibriert an den ersten 207 echten Fotos. Die Warnung lässt sich übergehen, im Zweifel entfällt sie.
+- Push-Nachrichten gehen nur an den Admin: `src/WebPush.php` verschlüsselt und signiert ohne fremde Bibliothek, `public/sw.js` zeigt sie an und cacht nichts. Der private Schlüssel liegt in der Tabelle `einstellungen`, nicht im Repo.
 - Der Tab „Scannen“ heißt im Code weiterhin `pruefen`.
 - Das Feld `notiz` heißt in der Oberfläche „Brauerei“.
 - Beim Fotoaustausch ändern sich nur Foto (neuer Dateiname), Vektor und Modell, nie Zeitstempel, Autor, Brauerei oder Status.

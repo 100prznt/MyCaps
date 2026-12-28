@@ -49,6 +49,12 @@ Die Maße merkt sich das jeweilige Gerät. Die Vorschaubilder in `storage/vorsch
 Es zählen nur eingebuchte Kronkorken. Einzelne Fotos und Brauereien bleiben geschützt, der Tisch entsteht aus einem kleinen Sammelbild.
 Wer keinen Zugang mehr hat, wird dort nicht genannt.
 
+## Benachrichtigungen
+
+Unter *Ich → Benachrichtigungen* schaltet der Admin je Gerät Push-Nachrichten ein. Gemeldet wird der erste Scan eines Freundes, danach ist für diesen Freund 30 Minuten Ruhe.
+Auf dem iPhone muss die App dazu auf dem Home-Bildschirm liegen und von dort geöffnet werden.
+Der Server braucht die PHP-Module `openssl` und `curl`. Den Schlüssel erzeugt die App selbst und speichert ihn in der Tabelle `einstellungen`. Geht er verloren, müssen die Benachrichtigungen neu eingeschaltet werden.
+
 ## Backup und Wiederherstellung
 
 *Ich → Backup herunterladen* liefert ein ZIP mit allen Fotos und `caps.sql`. Zum Wiederherstellen:
@@ -56,7 +62,7 @@ Wer keinen Zugang mehr hat, wird dort nicht genannt.
 1. `caps.sql` importieren, z. B. mit phpMyAdmin. Die Tabelle `caps` muss dabei leer sein oder fehlen.
 2. Den Inhalt von `fotos/` nach `storage/fotos/` auf den Server laden.
 
-Nicht enthalten sind `config/config.php` und die Tabellen `login_versuche` und `nutzer`. Freunde brauchen nach einem Umzug also neue Zugänge. Auf einem neuen Server zusätzlich `sql/schema.sql` importieren.
+Nicht enthalten sind `config/config.php` und die Tabellen `login_versuche`, `nutzer`, `push_abos` und `einstellungen`. Freunde brauchen nach einem Umzug also neue Zugänge. Auf einem neuen Server zusätzlich `sql/schema.sql` importieren.
 
 ## Entwicklung
 

@@ -81,6 +81,7 @@ try {
     Auth::startSession($basis . '/storage/sessions');
     $auth = new Auth($db, $config['login']);
     $freunde = new Freunde($db, $config['login']['user']);
+    $push = new WebPush($db, 'https://' . ($_SERVER['HTTP_HOST'] ?? 'localhost'));
     $id = (int) ($_GET['id'] ?? 0);
 
     // Eigener Header erzwingt bei fremden Seiten einen CORS-Preflight, der hier nie erlaubt wird.
@@ -141,6 +142,18 @@ try {
         case 'POST anlegen':
             $neu = $caps->anlegen($nutzer, $_FILES['foto'] ?? null, feld('vektor'), feld('modell'), feld('notiz'));
             antwort(['cap' => $neu], 201);
+            if (!$nutzer->admin) {
+                // Der Freund soll nicht auf den Push-Dienst warten, und dessen Fehler betreffen ihn nicht.
+                session_write_close();
+                if (function_exists('fastcgi_finish_request')) {
+                    fastcgi_finish_request();
+                }
+                try {
+                    $push->neuerScan($nutzer->name, $neu['notiz']);
+                } catch (Throwable $e) {
+                    error_log('MyCaps: Push: ' . $e->getMessage());
+                }
+            }
             break;
 
         case 'POST foto':
@@ -206,9 +219,23 @@ try {
             readfile($pfad);
             break;
 
+        case 'GET push':
+            antwort(['schluessel' => $push->oeffentlicherSchluessel()]);
+            break;
+
+        case 'POST push-ein':
+            $push->anmelden(feld('endpunkt'), feld('p256dh'), feld('auth'));
+            antwort(['ok' => true]);
+            break;
+
+        case 'POST push-aus':
+            $push->abmelden(feld('endpunkt'));
+            antwort(['ok' => true]);
+            break;
+
         case 'POST push-test':
             session_write_close();
-            antwort(['punkte' => WebPush::selbsttest('https://' . ($_SERVER['HTTP_HOST'] ?? 'localhost'))]);
+            antwort($push->senden('Testnachricht', 'Benachrichtigungen funktionieren. Prost!'));
             break;
 
         case 'GET backup':

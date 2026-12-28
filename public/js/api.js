@@ -49,7 +49,10 @@ export const freundLoeschen = (name) => anfrage('freund-loeschen', { daten: { na
 export const fotoUrl = (cap) => `api.php?aktion=foto&id=${cap.id}&v=${cap.foto}`;
 
 export const fotoKleinUrl = (cap) => `${fotoUrl(cap)}&klein=1`;
-export const pushTest = async () => (await anfrage('push-test', { daten: {} })).punkte;
+export const pushSchluessel = async () => (await anfrage('push')).schluessel;
+export const pushEin = (endpunkt, p256dh, auth) => anfrage('push-ein', { daten: { endpunkt, p256dh, auth } });
+export const pushAus = (endpunkt) => anfrage('push-aus', { daten: { endpunkt } });
+export const pushTest = () => anfrage('push-test', { daten: {} });
 export const backupUrl = 'api.php?aktion=backup';
 
 export async function sammlung() {

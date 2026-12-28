@@ -5,6 +5,7 @@ import { alleDrehungen, fingerabdruck, ladefortschritt, vorbereiten } from './er
 import { bilderLaden, korkenbilder } from './korkenbilder.js';
 import { korkenAnteil, MESSKANTE, MINDESTANTEIL } from './groesse.js';
 import { MODELL_KENNUNG } from './modell.js';
+import * as push from './push.js';
 import { sortieren } from './sortierung.js';
 import { statistik } from './statistik.js';
 import { Tischplaner } from './tischplaner.js';
@@ -696,17 +697,65 @@ $('zugang-kopieren').addEventListener('click', async () => {
   $('zugang-kopieren').textContent = kopiert ? 'Kopiert, jetzt in eine Nachricht einfügen' : 'Text ist markiert, bitte von Hand kopieren';
 });
 
+// ---------- Benachrichtigungen (nur Admin) ----------
+
+async function pushZeigen() {
+  const text = $('push-text');
+  if (!push.unterstuetzt()) {
+    text.textContent = /iPhone|iPad/.test(navigator.userAgent)
+      ? 'Auf dem iPhone geht das nur in der App auf dem Home-Bildschirm: Tippe auf „Teilen“ und „Zum Home-Bildschirm“, öffne die App von dort und melde dich neu an.'
+      : 'Dieser Browser unterstützt keine Benachrichtigungen.';
+    return;
+  }
+  try {
+    await push.vorbereiten();
+    pushStand(await push.aktiv());
+  } catch (fehler) {
+    text.textContent = `Benachrichtigungen sind gerade nicht verfügbar: ${fehler.message}`;
+  }
+}
+
+function pushStand(an, text = an ? 'Auf diesem Gerät eingeschaltet.' : 'Auf diesem Gerät ausgeschaltet.') {
+  $('push-schalter').hidden = false;
+  $('push-schalter').dataset.an = an ? '1' : '';
+  $('push-schalter').textContent = an ? 'Benachrichtigungen ausschalten' : 'Benachrichtigungen einschalten';
+  $('push-test').hidden = !an;
+  $('push-text').textContent = !an && push.gesperrt()
+    ? 'Benachrichtigungen sind für diese App gesperrt. Erlaube sie in den Einstellungen des Geräts oder Browsers.'
+    : text;
+}
+
+$('push-schalter').addEventListener('click', async () => {
+  const an = Boolean($('push-schalter').dataset.an);
+  $('push-schalter').disabled = true;
+  try {
+    if (an) await push.ausschalten();
+    pushStand(an ? false : await push.einschalten());
+  } catch (fehler) {
+    $('push-text').textContent = `Das hat nicht geklappt: ${fehler.message}`;
+  } finally {
+    $('push-schalter').disabled = false;
+  }
+});
+
 $('push-test').addEventListener('click', async () => {
   $('push-test').disabled = true;
-  $('push-ergebnis').replaceChildren(element('li', { textContent: 'Prüfe …' }));
   try {
-    const punkte = await api.pushTest();
-    $('push-ergebnis').replaceChildren(...punkte.map(({ name, ok, info }) => element('li', { textContent: `${ok ? '✅' : '❌'} ${name}: ${info}` })));
+    const { zugestellt, fehler } = await api.pushTest();
+    $('push-text').textContent = [
+      zugestellt ? `An ${zugestellt} ${zugestellt === 1 ? 'Gerät' : 'Geräte'} geschickt, die Nachricht sollte gleich da sein.` : 'Keine Nachricht verschickt.',
+      ...fehler,
+    ].join(' ');
   } catch (fehler) {
-    $('push-ergebnis').replaceChildren(element('li', { textContent: fehler.message }));
+    $('push-text').textContent = fehler.message;
   } finally {
     $('push-test').disabled = false;
   }
+});
+
+// Antippen einer Nachricht führt zu den Kronkorken, die zu prüfen sind.
+navigator.serviceWorker?.addEventListener('message', (e) => {
+  if (e.data === 'sammlung' && !$('app').hidden) document.querySelector('nav [data-ansicht=sammlung]').click();
 });
 
 $('backup').addEventListener('click', async () => {
@@ -761,6 +810,11 @@ async function appStarten(zustand) {
   if (ich.admin && ansicht === 'ich') freundeLaden().catch((f) => melden(f.message, true));
   $('login').hidden = true;
   $('app').hidden = false;
+  if (location.hash === '#sammlung') {
+    history.replaceState(null, '', location.pathname);
+    ansichtWechseln('sammlung');
+  }
+  if (ich.admin) pushZeigen();
   kameraAbgleichen();
   // Modell schon laden, während der erste Kronkorken ausgerichtet wird.
   vorbereiten().catch((fehler) => console.warn('Modell noch nicht geladen:', fehler));
@@ -781,6 +835,8 @@ $('login-form').addEventListener('submit', async (e) => {
 
 $('abmelden').addEventListener('click', async () => {
   try {
+    // Ein abgemeldetes Gerät soll auch keine Nachrichten mehr zeigen.
+    if (ich.admin && push.unterstuetzt()) await push.ausschalten().catch(console.warn);
     await api.abmelden();
     location.reload();
   } catch (fehler) {
