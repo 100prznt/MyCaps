@@ -139,7 +139,7 @@ h2 { margin: 0; font-size: 1.15rem; }
 #zugang-text { white-space: pre-line; overflow-wrap: anywhere; user-select: all; }
 #pruefen { display: grid; gap: .9rem; }
 .trefferliste .knoepfe { display: grid; gap: .4rem; }
-#veraltet, #tausch { display: grid; gap: .5rem; padding: 1rem; background: var(--flaeche); border-left: 4px solid var(--gold); }
+#veraltet, #tausch, #zu-klein { display: grid; gap: .5rem; padding: 1rem; background: var(--flaeche); border-left: 4px solid var(--gold); }
 #sortierung-zeile { grid-template-columns: auto 1fr; gap: .75rem; align-items: center; max-width: 26rem; }
 #backup, #abmelden { justify-self: start; }
 

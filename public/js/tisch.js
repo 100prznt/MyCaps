@@ -76,7 +76,7 @@ export function mittlereFarbe(daten, kante) {
   return { helligkeit: l, buntheit: Math.hypot(a, b), farbton: Math.atan2(b, a) };
 }
 
-function oklab(...rgb) {
+export function oklab(...rgb) {
   const [r, g, b] = rgb.map((w) => (w <= 10.31475 ? w / 3294.6 : ((w / 255 + 0.055) / 1.055) ** 2.4));
   const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
   const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
