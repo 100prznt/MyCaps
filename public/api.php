@@ -7,6 +7,7 @@ use MyCaps\CapStore;
 use MyCaps\Freunde;
 use MyCaps\Migration;
 use MyCaps\Oeffentlich;
+use MyCaps\WebPush;
 
 ini_set('display_errors', '0');
 
@@ -18,6 +19,7 @@ require $basis . '/src/Freunde.php';
 require $basis . '/src/Migration.php';
 require $basis . '/src/Nutzer.php';
 require $basis . '/src/Oeffentlich.php';
+require $basis . '/src/WebPush.php';
 require $basis . '/src/ZipStrom.php';
 
 /** So viele Kronkorken passen auf den Tisch (Vorgaben im Tischplaner). Ein „ziel“ in älteren config.php wird ignoriert. */
@@ -202,6 +204,11 @@ try {
             header('Content-Length: ' . filesize($pfad));
             header('Cache-Control: private, max-age=31536000, immutable');
             readfile($pfad);
+            break;
+
+        case 'POST push-test':
+            session_write_close();
+            antwort(['punkte' => WebPush::selbsttest('https://' . ($_SERVER['HTTP_HOST'] ?? 'localhost'))]);
             break;
 
         case 'GET backup':

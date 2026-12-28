@@ -696,6 +696,19 @@ $('zugang-kopieren').addEventListener('click', async () => {
   $('zugang-kopieren').textContent = kopiert ? 'Kopiert, jetzt in eine Nachricht einfügen' : 'Text ist markiert, bitte von Hand kopieren';
 });
 
+$('push-test').addEventListener('click', async () => {
+  $('push-test').disabled = true;
+  $('push-ergebnis').replaceChildren(element('li', { textContent: 'Prüfe …' }));
+  try {
+    const punkte = await api.pushTest();
+    $('push-ergebnis').replaceChildren(...punkte.map(({ name, ok, info }) => element('li', { textContent: `${ok ? '✅' : '❌'} ${name}: ${info}` })));
+  } catch (fehler) {
+    $('push-ergebnis').replaceChildren(element('li', { textContent: fehler.message }));
+  } finally {
+    $('push-test').disabled = false;
+  }
+});
+
 $('backup').addEventListener('click', async () => {
   try {
     // Vorher prüfen, sonst würde bei abgelaufener Sitzung die Fehlermeldung die Seite ersetzen.
@@ -740,7 +753,7 @@ async function appStarten(zustand) {
   ich = { name: zustand.name, admin: zustand.admin };
   ziel = zustand.ziel;
   $('ich-name').textContent = `Hallo ${ich.name}!`;
-  $('alle-statistik').hidden = $('freunde').hidden = $('backup-bereich').hidden = !ich.admin;
+  $('alle-statistik').hidden = $('freunde').hidden = $('push-bereich').hidden = $('backup-bereich').hidden = !ich.admin;
   $('ich-statistik').hidden = $('passwort-form').hidden = ich.admin;
   $('passwort-form').elements.username.value = $('passwort-form').elements.username.defaultValue = ich.name;
   $('speichern').textContent = ich.admin ? 'Neu, in die Sammlung' : 'Neu, zum Prüfen eintragen';
