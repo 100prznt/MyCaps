@@ -3,6 +3,7 @@ import { Aufnahme } from './aufnahme.js';
 import { changelogLesen } from './changelog.js';
 import { alleDrehungen, fingerabdruck, ladefortschritt, vorbereiten } from './erkennung.js';
 import { bilderLaden, korkenbilder } from './korkenbilder.js';
+import { korkenAnteil, MESSKANTE, MINDESTANTEIL } from './groesse.js';
 import { MODELL_KENNUNG } from './modell.js';
 import { sortieren } from './sortierung.js';
 import { statistik } from './statistik.js';
@@ -186,6 +187,7 @@ function ansichtWechseln(name) {
   $('tisch').hidden = name !== 'tisch';
   $('ich').hidden = name !== 'ich';
   melden('');
+  groessePruefen();
   kameraAbgleichen();
   if (name === 'sammlung') {
     sammlungLaden().catch((f) => melden(f.message, true));
@@ -220,6 +222,7 @@ async function kameraAbgleichen() {
 }
 
 function quelleZeigen(ausDatei) {
+  groessePruefen();
   $('flaeche').hidden = !ausDatei;
   $('zoom-zeile').hidden = !ausDatei;
   $('zur-kamera').hidden = !ausDatei;
@@ -248,9 +251,36 @@ $('zur-kamera').addEventListener('click', zurKamera);
 
 // ---------- Dublettensuche ----------
 
-$('ausloesen').addEventListener('click', async () => {
+/** Warnt, wenn der Kronkorken den Kreis nicht fast ausfüllt. Ohne Bild blendet der Aufruf die Warnung aus. */
+function groessePruefen(bild = null) {
+  let anteil = 1;
+  if (bild) {
+    const klein = element('canvas', { width: MESSKANTE, height: MESSKANTE });
+    const ctx = klein.getContext('2d', { willReadFrequently: true });
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(bild, 0, 0, MESSKANTE, MESSKANTE);
+    anteil = korkenAnteil(ctx.getImageData(0, 0, MESSKANTE, MESSKANTE).data);
+  }
+  const passt = anteil >= MINDESTANTEIL;
+  $('zu-klein').hidden = $('trotzdem').hidden = passt;
+  $('aufnahme-hinweis').hidden = !passt;
+  if (!passt) {
+    const abhilfe = aufnahme.ausDatei ? 'Vergrößere das Foto mit dem Zoom-Regler' : 'Geh näher heran';
+    $('zu-klein-text').textContent =
+      anteil < 0.2
+        ? 'Im Kreis ist kein Kronkorken zu erkennen. Leg ihn mittig hinein, sodass er den Kreis fast ausfüllt, und tippe noch einmal.'
+        : `Der Kronkorken ist zu klein im Bild, er füllt nur etwa ${Math.round(anteil * 100)} % der Kreisbreite. ${abhilfe}, bis er fast den Rand berührt, und tippe noch einmal.`;
+  }
+  return passt;
+}
+
+$('ausloesen').addEventListener('click', () => aufnehmen(true));
+$('trotzdem').addEventListener('click', () => aufnehmen(false));
+
+async function aufnehmen(mitGroessenpruefung) {
   const bild = aufnahme.ausschneiden();
   if (!bild) return melden('Noch kein Bild. Bitte die Kamera freigeben oder ein Foto wählen.', true);
+  if (!groessePruefen(mitGroessenpruefung ? bild : null)) return melden('');
 
   const aktuell = { bild, vektor: null };
   pruefung = aktuell;
@@ -293,7 +323,7 @@ $('ausloesen').addEventListener('click', async () => {
     fortschritt('', 1);
     melden(`Die Bilderkennung ist fehlgeschlagen: ${fehler.message}`, true);
   }
-});
+}
 
 function fortschritt(text, anteil) {
   $('fortschritt-text').textContent = text;
