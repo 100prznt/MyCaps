@@ -1,8 +1,14 @@
+<p align="center"><img src="public/icon.svg" alt="Logo: goldener Kronkorken mit Haken" width="120"></p>
+
 # MyCaps
 
 **„Habe ich den schon?“** – eine Webapp für Kronkorken-Sammler. Foto machen, die ähnlichsten Treffer ansehen und entscheiden: „Das ist er“ oder „Neu“.
 
 Entstanden ist sie für einen Tisch, in den 493 verschiedene Kronkorken in Epoxidharz eingegossen werden. Kein Motiv soll doppelt vorkommen, und bei einigen Hundert Stück verliert man schnell den Überblick.
+
+| Aufnehmen | Vergleichen | Sammeln | Tisch planen |
+|---|---|---|---|
+| <img src="docs/aufnahme.jpg" alt="Kronkorken im Kreis, darunter Zoom und der Knopf „Foto prüfen“" width="200"> | <img src="docs/treffer.jpg" alt="Die ähnlichsten Kronkorken der Sammlung mit Prozentwert, oben der richtige" width="200"> | <img src="docs/sammlung.jpg" alt="Übersicht der Sammlung, nach Farbe sortiert" width="200"> | <img src="docs/tisch.jpg" alt="Runder Tisch mit 203 Kronkorken, als Regenbogen angeordnet" width="200"> |
 
 ## Was die App kann
 
