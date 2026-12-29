@@ -67,7 +67,7 @@ Zuerst mit 20 bis 30 Stück testen, darunter ein paar sehr ähnliche, bevor die 
 
 - Webspace mit PHP 7.4 / 8.0 (am 28.12.2026 lief dort 8.5.14): Code muss mit 7.4 laufen (kein `match`, keine Constructor Promotion).
 - MySQL/MariaDB statt SQLite, Schema in `sql/schema.sql`.
-- Deployment per FTPS nach `https://caps.100prznt.de`, Webroot der Subdomain zeigt auf `public/`.
+- Deployment per FTPS auf eine Subdomain, deren Webroot auf `public/` zeigt. Ihre Adresse gehört nicht ins Repo, der Code leitet sie aus der Anfrage ab.
 - Fotos liegen in `storage/fotos` außerhalb des Webroots und werden nur nach Login über `api.php` ausgeliefert.
 - Admin steht in `config.php`, Freunde in der Tabelle `nutzer`. In `api.php` sind Aktionen für Freunde gesperrt, solange sie nicht in `$fuerFreunde` stehen.
 - Kronkorken von Freunden haben `zu_pruefen = 1`, bis der Admin sie einbucht. Zum Ziel zählen nur eingebuchte, verglichen wird mit allen.

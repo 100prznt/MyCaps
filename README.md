@@ -1,7 +1,27 @@
 # MyCaps
 
-Webapp zur Dublettenprüfung für eine Kronkorken-Sammlung: Foto machen, ähnlichste Treffer ansehen, „Das ist er“ oder „Neu“.
-Die Bilderkennung (DINOv2 über Transformers.js) läuft komplett im Browser, der Server speichert nur.
+**„Habe ich den schon?“** – eine Webapp für Kronkorken-Sammler. Foto machen, die ähnlichsten Treffer ansehen und entscheiden: „Das ist er“ oder „Neu“.
+
+Entstanden ist sie für einen Tisch, in den 493 verschiedene Kronkorken in Epoxidharz eingegossen werden. Kein Motiv soll doppelt vorkommen, und bei einigen Hundert Stück verliert man schnell den Überblick.
+
+## Was die App kann
+
+- **Dubletten finden:** Kronkorken mit dem Handy fotografieren und mit der ganzen Sammlung vergleichen, auch wenn er verdreht liegt
+- **Sammlung verwalten:** Übersicht mit Sortierung nach Farbe, Brauerei oder Datum und Zähler bis zum Ziel
+- **Gemeinsam sammeln:** eigene Zugänge für Freunde, deren Funde der Admin prüft und einbucht
+- **Tisch planen:** Vorschau der runden Platte mit den echten Kronkorken, zum Beispiel als Regenbogen
+- **Stand zeigen:** öffentliche Seite mit dem Fortschritt, ohne Anmeldung
+- **Dazu:** Push-Nachrichten bei neuen Funden, Google-Lens-Suche und Backup als ZIP
+
+## So funktioniert die Erkennung
+
+Die Bilderkennung läuft komplett im Browser, auf dem Server genügt normaler Webspace ohne KI:
+
+1. Das Foto wird rund ausgeschnitten und in 24 Schritten gedreht.
+2. Das fertig trainierte Modell DINOv2 erzeugt über Transformers.js daraus Vektoren, also eine Art Fingerabdruck. Beim ersten Aufruf lädt der Browser das Modell einmalig herunter.
+3. Die Vektoren werden per Kosinus-Ähnlichkeit mit allen gespeicherten verglichen. Die besten Treffer zeigt die App an, die Entscheidung bleibt beim Menschen.
+
+Der Server (PHP und MySQL) speichert nur Fotos, Vektoren und Namen. Es gibt kein Framework und keinen Build-Schritt für den eigenen Code.
 
 ## Voraussetzungen
 
@@ -27,6 +47,11 @@ Die Bilderkennung (DINOv2 über Transformers.js) läuft komplett im Browser, der
 5. **Konfiguration**: `config/config.example.php` als `config/config.php` ausfüllen und selbst auf den Server laden. Den Passwort-Hash erzeugt `php bin/passwort-hash.php`.
 
 Das Deployment rührt `config/config.php`, `storage/fotos/` und `storage/sessions/` nicht an.
+
+### Für die eigene Sammlung anpassen
+
+- **Ziel:** `ZIEL` in `public/api.php`. Der Wert ergibt sich aus den Vorgaben des Tischplaners in `public/js/tisch.js`, ein Test prüft, ob beides zusammenpasst.
+- **Name „Elias’ Caps“:** steht in `public/index.html`, `public/stand/index.html`, `public/manifest.webmanifest` und `public/sw.js`.
 
 ## Freunde
 
@@ -78,3 +103,7 @@ npm test
 Modell, Revision und Quantisierung stehen in `public/js/modell.js` und werden zu jedem Vektor gespeichert.
 Nach einer Änderung bietet die Sammlung „Neu berechnen“ an und erzeugt die Vektoren aus den gespeicherten Fotos neu.
 Wer die Verarbeitung in `erkennung.js` oder `erkennung-worker.js` ändert, muss in `modell.js` auch `VORVERARBEITUNG` hochzählen.
+
+## Lizenz
+
+[MIT](LICENSE). Nicht im Repo enthalten, aber verwendet werden Transformers.js (Apache 2.0), ONNX Runtime Web (MIT) und das Modell DINOv2 von Meta (Apache 2.0).
