@@ -1,6 +1,7 @@
 {
   "name": "mycaps",
   "private": true,
+  "license": "MIT",
   "description": "Dublettenprüfung für eine Kronkorken-Sammlung",
   "type": "module",
   "scripts": {
