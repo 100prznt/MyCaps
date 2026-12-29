@@ -50,7 +50,7 @@ Das Deployment rührt `config/config.php`, `storage/fotos/` und `storage/session
 
 ### Für die eigene Sammlung anpassen
 
-- **Ziel:** `ZIEL` in `public/api.php`. Der Wert ergibt sich aus den Vorgaben des Tischplaners in `public/js/tisch.js`, ein Test prüft, ob beides zusammenpasst.
+- **Ziel:** `ZIEL` in `public/api.php` und der Startwert in `public/index.html`. Der Wert ergibt sich aus den Vorgaben des Tischplaners in `public/js/tisch.js`, ein Test prüft, ob alles zusammenpasst.
 - **Name „Elias’ Caps“:** steht in `public/index.html`, `public/stand/index.html`, `public/manifest.webmanifest` und `public/sw.js`.
 
 ## Freunde
