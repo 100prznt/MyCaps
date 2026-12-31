@@ -37,6 +37,12 @@ export async function einschalten() {
   return true;
 }
 
+/** Entfernt die Zahl am App-Symbol. */
+export async function gelesen() {
+  const anmeldung = await navigator.serviceWorker?.getRegistration();
+  anmeldung?.active?.postMessage('gelesen');
+}
+
 export async function ausschalten() {
   const abo = await bereit?.anmeldung.pushManager.getSubscription();
   if (!abo) return;

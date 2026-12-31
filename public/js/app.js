@@ -753,6 +753,13 @@ $('push-test').addEventListener('click', async () => {
   }
 });
 
+// Wer die App öffnet oder zu ihr zurückkehrt, hat die Nachrichten gesehen.
+function gesehen() {
+  if (document.visibilityState === 'visible') push.gelesen().catch(console.warn);
+}
+document.addEventListener('visibilitychange', gesehen);
+gesehen();
+
 // Antippen einer Nachricht führt zu den Kronkorken, die zu prüfen sind.
 navigator.serviceWorker?.addEventListener('message', (e) => {
   if (e.data === 'sammlung' && !$('app').hidden) document.querySelector('nav [data-ansicht=sammlung]').click();
