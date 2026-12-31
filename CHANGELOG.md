@@ -4,6 +4,10 @@ Die Version steht auch in der Fußzeile der App und in `package.json`.
 Die App zeigt diese Datei an, deshalb Überschriften und Punkte in genau dieser Form schreiben.
 Aufbau: Hauptversion.Neue Funktionen.Kleine Änderungen und Korrekturen
 
+## 1.14.0 – 2026-12-31
+
+- Rote Zahl am App-Symbol zeigt neue Benachrichtigungen, beim Öffnen der App verschwindet sie
+
 ## 1.13.0 – 2026-12-28
 
 - Benachrichtigung auch bei neuen Namensvorschlägen von Freunden

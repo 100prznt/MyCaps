@@ -83,7 +83,8 @@ Wer keinen Zugang mehr hat, wird dort nicht genannt.
 ## Benachrichtigungen
 
 Unter *Ich → Benachrichtigungen* schaltet der Admin je Gerät Push-Nachrichten ein. Gemeldet werden neue Scans und neue Namensvorschläge von Freunden. Nach jeder Meldung ist für diesen Freund 30 Minuten Ruhe, getrennt für Scans und Vorschläge.
-Auf dem iPhone muss die App dazu auf dem Home-Bildschirm liegen und von dort geöffnet werden.
+Eine Zahl am App-Symbol zeigt die Meldungen seit dem letzten Öffnen, sofern das Gerät das unterstützt.
+Auf dem iPhone muss die App für Benachrichtigungen auf dem Home-Bildschirm liegen und von dort geöffnet werden.
 Der Server braucht die PHP-Module `openssl` und `curl`. Den Schlüssel erzeugt die App selbst und speichert ihn in der Tabelle `einstellungen`. Geht er verloren, müssen die Benachrichtigungen neu eingeschaltet werden.
 
 ## Backup und Wiederherstellung
